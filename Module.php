@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EducationalCurriculum;
 
+use EducationalCurriculum\Form\ConfigForm;
 use FilesystemIterator;
 use Laminas\ServiceManager\ServiceLocatorInterface;
 use Omeka\Module\AbstractModule;
@@ -15,6 +16,11 @@ use RecursiveIteratorIterator;
 class Module extends AbstractModule
 {
     const SKOS_NAMESPACE = 'http://www.w3.org/2004/02/skos/core#';
+
+    /**
+     * Setting with the id of the «Currículo» site the curriculum is added to, or null for none.
+     */
+    const SETTING_SITE = 'educationalcurriculum_site_id';
 
     /**
      * Retrieve the configuration array.
@@ -42,7 +48,7 @@ class Module extends AbstractModule
     }
 
     /**
-     * Drop the table of imports and their uploaded files.
+     * Drop the table of imports, their uploaded files and the module setting.
      *
      * Items, item sets, resource templates and vocabularies are kept: other modules use them.
      *
@@ -52,6 +58,53 @@ class Module extends AbstractModule
     {
         $services->get('Omeka\Connection')->executeStatement('DROP TABLE IF EXISTS curriculum_import');
         $this->removeDirectory(self::filesPath($services->get('Config')));
+        $services->get('Omeka\Settings')->delete(self::SETTING_SITE);
+    }
+
+    /**
+     * The form to choose the «Currículo» site.
+     *
+     * @param \Laminas\View\Renderer\PhpRenderer $renderer
+     * @return string
+     */
+    public function getConfigForm($renderer)
+    {
+        $services = $this->getServiceLocator();
+        $form = $this->configForm($services->get('Omeka\ApiManager'));
+        $siteId = self::siteId($services->get('Omeka\Settings'));
+        $form->setData([ConfigForm::SITE => $siteId === null ? '' : (string) $siteId]);
+        return $renderer->formCollection($form, false);
+    }
+
+    /**
+     * Save the «Currículo» site; only an existing site or none is accepted.
+     *
+     * @param \Laminas\Mvc\Controller\AbstractController $controller
+     * @return bool|null False keeps the form open with its errors
+     */
+    public function handleConfigForm($controller)
+    {
+        $services = $this->getServiceLocator();
+        $form = $this->configForm($services->get('Omeka\ApiManager'));
+        $form->setData($controller->getRequest()->getPost()->toArray());
+        if (!$form->isValid()) {
+            $controller->messenger()->addFormErrors($form);
+            return false;
+        }
+        $siteId = (string) ($form->getData()[ConfigForm::SITE] ?? '');
+        $services->get('Omeka\Settings')->set(self::SETTING_SITE, $siteId === '' ? null : (int) $siteId);
+        return null;
+    }
+
+    /**
+     * The configured «Currículo» site, or null when the curriculum is added to no site.
+     *
+     * @param \Omeka\Settings\Settings $settings
+     */
+    public static function siteId($settings): ?int
+    {
+        $siteId = $settings->get(self::SETTING_SITE);
+        return is_numeric($siteId) && (int) $siteId > 0 ? (int) $siteId : null;
     }
 
     /**
@@ -66,6 +119,18 @@ class Module extends AbstractModule
             $basePath = OMEKA_PATH . '/files';
         }
         return $basePath . '/educationalcurriculum';
+    }
+
+    /**
+     * @param \Omeka\Api\Manager $api
+     */
+    private function configForm($api): ConfigForm
+    {
+        $sites = [];
+        foreach ($api->search('sites', ['sort_by' => 'title'])->getContent() as $site) {
+            $sites[$site->id()] = $site->title();
+        }
+        return new ConfigForm($sites);
     }
 
     /**

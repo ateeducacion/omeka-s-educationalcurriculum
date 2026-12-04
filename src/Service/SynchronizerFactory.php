@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace EducationalCurriculum\Service;
 
+use EducationalCurriculum\Module;
 use EducationalCurriculum\Release\Reader;
 use EducationalCurriculum\Sync\CurrentState;
 use EducationalCurriculum\Sync\Planner;
@@ -23,7 +24,7 @@ class SynchronizerFactory
         return new Synchronizer(
             new Reader(),
             new CurrentState($services->get('Omeka\Connection')),
-            new StructureWriter($api, $rdfImporter),
+            new StructureWriter($api, $rdfImporter, Module::siteId($services->get('Omeka\Settings'))),
             new Writer(
                 $api,
                 $services->get('Omeka\EntityManager'),

@@ -39,6 +39,21 @@ removes its imports and their files, not the items, item sets, templates or voca
 Statuses of an import: `analyzing`, `ready`, `blocked` (the report has errors), `stale` (analyze
 again), `applying`, `interrupted` and `applied`.
 
+### Curriculum site
+
+With the IsolatedSites module, users who are not global administrators only find the items of the
+sites they hold a permission on. To let them find the curriculum, choose a dedicated, unpublished
+«Currículo» site in the module configuration (**Modules › EducationalCurriculum › Configure**).
+Leave it empty to add the curriculum to no site, as before.
+
+- Applying a release adds both item sets and every new item to that site. New items get only that
+  site: sites that assign new items automatically do not get the curriculum. Modified and retired
+  items keep their sites.
+- The **Curriculum** page shows how many terms are outside the site. **Add the curriculum to the
+  site** starts a job that adds the site to both item sets and to every item in them that lacks
+  it. The job only adds the site: it keeps other sites and values, can run again, and logs how
+  many items and item sets it added.
+
 ### Performance
 
 Measured with release 1.1.2 (15,438 nodes) on the Docker stack: the first analysis takes about
@@ -90,9 +105,10 @@ EducationalCurriculum/
 ├── src/
 │   ├── Release/                 # Reads and checks the release files
 │   ├── Mapping/                 # Node → item values, as the contract says
-│   ├── Sync/                    # Current state, planner, writers and synchronizer
-│   ├── Job/                     # Analyze and Apply jobs
+│   ├── Sync/                    # Current state, planner, writers, synchronizer, site assigner
+│   ├── Job/                     # Analyze, Apply and AssignSite jobs
 │   ├── Admin/, Controller/      # The Curriculum pages
+│   ├── Form/                    # Upload and configuration forms
 │   └── Entity/                  # One row per import
 ├── view/                        # Templates
 ├── language/                    # Translations (.po/.mo)

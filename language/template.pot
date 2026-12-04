@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-14 17:05+0000\n"
+"POT-Creation-Date: 2026-12-04 11:06+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,78 +17,96 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: view/educational-curriculum/admin/index/index.phtml:10
+#: view/educational-curriculum/admin/index/index.phtml:11
 #: view/educational-curriculum/admin/index/show.phtml:17
 #: view/educational-curriculum/admin/index/show.phtml:21
 msgid "[None]"
 msgstr ""
 
-#: view/educational-curriculum/admin/index/index.phtml:14
+#: view/educational-curriculum/admin/index/index.phtml:15
 #: view/educational-curriculum/admin/index/show.phtml:69
 #: view/educational-curriculum/admin/index/upload.phtml:11
 msgid "Curriculum"
 msgstr ""
 
-#: view/educational-curriculum/admin/index/index.phtml:18
+#: view/educational-curriculum/admin/index/index.phtml:19
 #: view/educational-curriculum/admin/index/upload.phtml:11
 msgid "Upload release"
 msgstr ""
 
-#: view/educational-curriculum/admin/index/index.phtml:26
+#: view/educational-curriculum/admin/index/index.phtml:27
 msgid "Loaded version"
 msgstr ""
 
-#: view/educational-curriculum/admin/index/index.phtml:28
+#: view/educational-curriculum/admin/index/index.phtml:29
 msgid "No release loaded yet"
 msgstr ""
 
-#: view/educational-curriculum/admin/index/index.phtml:32
+#: view/educational-curriculum/admin/index/index.phtml:33
 msgid "Applied"
 msgstr ""
 
-#: view/educational-curriculum/admin/index/index.phtml:36
+#: view/educational-curriculum/admin/index/index.phtml:37
 msgid "Current terms"
 msgstr ""
 
-#: view/educational-curriculum/admin/index/index.phtml:40
+#: view/educational-curriculum/admin/index/index.phtml:41
 msgid "Retired terms"
 msgstr ""
 
 #: view/educational-curriculum/admin/index/index.phtml:45
-msgid "Imports"
+msgid "Curriculum site"
+msgstr ""
+
+#: view/educational-curriculum/admin/index/index.phtml:47
+msgid "[No site]"
 msgstr ""
 
 #: view/educational-curriculum/admin/index/index.phtml:50
+#, php-format
+msgid "The configured site %d does not exist; change the module configuration."
+msgstr ""
+
+#: view/educational-curriculum/admin/index/index.phtml:56
+#, php-format
+msgid "Terms outside the site: %d"
+msgstr ""
+
+#: view/educational-curriculum/admin/index/index.phtml:67
+msgid "Imports"
+msgstr ""
+
+#: view/educational-curriculum/admin/index/index.phtml:72
 msgid "Import"
 msgstr ""
 
-#: view/educational-curriculum/admin/index/index.phtml:51
+#: view/educational-curriculum/admin/index/index.phtml:73
 msgid "Version"
 msgstr ""
 
-#: view/educational-curriculum/admin/index/index.phtml:52
+#: view/educational-curriculum/admin/index/index.phtml:74
 #: view/educational-curriculum/admin/index/show.phtml:86
 msgid "Status"
 msgstr ""
 
-#: view/educational-curriculum/admin/index/index.phtml:53
+#: view/educational-curriculum/admin/index/index.phtml:75
 #: view/educational-curriculum/admin/index/show.phtml:90
 msgid "Uploaded"
 msgstr ""
 
-#: view/educational-curriculum/admin/index/index.phtml:54
+#: view/educational-curriculum/admin/index/index.phtml:76
 msgid "Updated"
 msgstr ""
 
-#: view/educational-curriculum/admin/index/index.phtml:55
+#: view/educational-curriculum/admin/index/index.phtml:77
 msgid "Owner"
 msgstr ""
 
-#: view/educational-curriculum/admin/index/index.phtml:71
+#: view/educational-curriculum/admin/index/index.phtml:93
 msgid "[No owner]"
 msgstr ""
 
-#: view/educational-curriculum/admin/index/index.phtml:78
+#: view/educational-curriculum/admin/index/index.phtml:100
 msgid "No release has been uploaded yet."
 msgstr ""
 
@@ -241,6 +259,10 @@ msgstr ""
 msgid "Upload and analyze"
 msgstr ""
 
+#: src/Form/ConfigForm.php:29
+msgid "Add the curriculum to this site so IsolatedSites users find it."
+msgstr ""
+
 #: src/Entity/CurriculumImport.php:20
 msgid "analyzing"
 msgstr ""
@@ -273,24 +295,32 @@ msgstr ""
 msgid "discarded"
 msgstr ""
 
-#: src/Admin/ImportManager.php:36
+#: src/Admin/ImportManager.php:40
 msgid "Another import is being analyzed or applied; wait until it finishes."
 msgstr ""
 
-#: src/Admin/ImportManager.php:119
+#: src/Admin/ImportManager.php:121
+msgid "Choose the curriculum site in the module configuration first."
+msgstr ""
+
+#: src/Admin/ImportManager.php:125
+msgid "No curriculum has been loaded yet."
+msgstr ""
+
+#: src/Admin/ImportManager.php:147
 #, php-format
 msgid "The release publishes its URIs under %s, not under %s."
 msgstr ""
 
-#: src/Admin/ImportManager.php:150
+#: src/Admin/ImportManager.php:176
 msgid "This import cannot be analyzed now."
 msgstr ""
 
-#: src/Admin/ImportManager.php:164
+#: src/Admin/ImportManager.php:190
 msgid "Only an analyzed import without errors can be applied."
 msgstr ""
 
-#: src/Admin/ImportManager.php:181
+#: src/Admin/ImportManager.php:206
 msgid "Applied imports and imports in progress cannot be discarded."
 msgstr ""
 
@@ -383,36 +413,45 @@ msgstr ""
 msgid "cur.ttl does not declare the namespace %s."
 msgstr ""
 
-#: src/Controller/Admin/IndexController.php:59
-msgid "Upload the three files of the release."
+#: src/Controller/Admin/IndexController.php:47
+msgid "Add the curriculum to the site"
 msgstr ""
 
 #: src/Controller/Admin/IndexController.php:64
+msgid ""
+"The curriculum is being added to the site; its job log reports the result."
+msgstr ""
+
+#: src/Controller/Admin/IndexController.php:91
+msgid "Upload the three files of the release."
+msgstr ""
+
+#: src/Controller/Admin/IndexController.php:96
 #, php-format
 msgid "Release %s uploaded; its analysis has started."
 msgstr ""
 
-#: src/Controller/Admin/IndexController.php:112
+#: src/Controller/Admin/IndexController.php:144
 msgid "Apply"
 msgstr ""
 
-#: src/Controller/Admin/IndexController.php:115
+#: src/Controller/Admin/IndexController.php:147
 msgid "Analyze again"
 msgstr ""
 
-#: src/Controller/Admin/IndexController.php:118
+#: src/Controller/Admin/IndexController.php:150
 msgid "Discard"
 msgstr ""
 
-#: src/Controller/Admin/IndexController.php:135
+#: src/Controller/Admin/IndexController.php:167
 msgid ""
 "The release is being applied. This page shows the result when the job ends."
 msgstr ""
 
-#: src/Controller/Admin/IndexController.php:144
+#: src/Controller/Admin/IndexController.php:176
 msgid "The import is being analyzed again."
 msgstr ""
 
-#: src/Controller/Admin/IndexController.php:152
+#: src/Controller/Admin/IndexController.php:184
 msgid "Import discarded."
 msgstr ""

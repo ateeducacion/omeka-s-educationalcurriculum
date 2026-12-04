@@ -7,6 +7,7 @@ namespace EducationalCurriculumTest\Service;
 use EducationalCurriculum\Service\SynchronizerFactory;
 use EducationalCurriculum\Sync\Synchronizer;
 use EducationalCurriculumTest\Support\FakeApi;
+use EducationalCurriculumTest\Support\FakeSettings;
 use Laminas\ServiceManager\ServiceManager;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -21,6 +22,7 @@ class SynchronizerFactoryTest extends TestCase
             'Omeka\AuthenticationService' => new stdClass(),
             'Omeka\Connection' => new stdClass(),
             'Omeka\RdfImporter' => new stdClass(),
+            'Omeka\Settings' => new FakeSettings(),
             'Omeka\Logger' => new stdClass(),
         ]]);
 

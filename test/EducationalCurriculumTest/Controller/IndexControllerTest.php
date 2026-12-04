@@ -32,12 +32,85 @@ class IndexControllerTest extends TestCase
 
     public function testShowsTheOverview(): void
     {
-        $overview = ['version' => '1.1.2', 'appliedAt' => null, 'active' => 1, 'retired' => 0, 'imports' => []];
+        $overview = $this->overview('1.1.2', null);
         $this->manager->method('overview')->willReturn($overview);
 
         $view = $this->controller()->indexAction();
 
         $this->assertSame($overview, $view->getVariable('overview'));
+        $this->assertNull($view->getVariable('assignSiteForm'));
+    }
+
+    public function testOffersToAddTheLoadedCurriculumToTheSite(): void
+    {
+        $this->manager->method('overview')->willReturn(
+            $this->overview('1.1.2', ['id' => 5, 'title' => 'Currículo', 'outside' => 15438])
+        );
+
+        $form = $this->controller()->indexAction()->getVariable('assignSiteForm');
+
+        $this->assertInstanceOf(ConfirmForm::class, $form);
+        $this->assertSame('url:' . self::ROUTE . '/assign-site', $form->attributes['action']);
+        $this->assertSame('Add the curriculum to the site', $form->buttonLabel);
+    }
+
+    /**
+     * @dataProvider overviewsWithoutAssignment
+     */
+    public function testDoesNotOfferTheAssignmentWithoutCurriculumOrSite(?string $version, ?array $site): void
+    {
+        $this->manager->method('overview')->willReturn($this->overview($version, $site));
+
+        $this->assertNull($this->controller()->indexAction()->getVariable('assignSiteForm'));
+    }
+
+    public function overviewsWithoutAssignment(): array
+    {
+        return [
+            'no release' => [null, ['id' => 5, 'title' => 'Currículo', 'outside' => 0]],
+            'no site' => ['1.1.2', null],
+            'deleted site' => ['1.1.2', ['id' => 5, 'title' => null, 'outside' => 0]],
+        ];
+    }
+
+    public function testAddsTheCurriculumToTheSite(): void
+    {
+        $this->manager->expects($this->once())->method('assignSite');
+
+        $result = $this->controller([], [], ['csrf' => 'x'])->assignSiteAction();
+
+        $this->assertSame(['redirect', self::ROUTE, ['action' => 'index']], $result);
+        $this->assertSame('success', $this->context->messenger->messages[0][0]);
+    }
+
+    public function testShowsWhyTheCurriculumCannotBeAddedToTheSite(): void
+    {
+        $this->manager->method('assignSite')->willThrowException(
+            new ImportException('Choose the curriculum site in the module configuration first.')
+        );
+
+        $this->controller([], [], ['csrf' => 'x'])->assignSiteAction();
+
+        [$type, $message] = $this->context->messenger->messages[0];
+        $this->assertSame('error', $type);
+        $this->assertInstanceOf(Message::class, $message);
+    }
+
+    public function testTheAssignmentNeedsAValidPost(): void
+    {
+        $this->manager->expects($this->never())->method('assignSite');
+
+        $this->controller()->assignSiteAction();
+
+        $form = new ConfirmForm();
+        $form->valid = false;
+        $this->controller([], [], ['csrf' => 'bad']);
+        $this->context->forms[ConfirmForm::class] = $form;
+        $controller = new IndexController($this->manager);
+        $controller->setContext($this->context);
+        $controller->assignSiteAction();
+
+        $this->assertSame([['form', $form]], $this->context->messenger->messages);
     }
 
     public function testShowsTheUploadForm(): void
@@ -311,6 +384,18 @@ class IndexControllerTest extends TestCase
                 return $this->data;
             }
         };
+    }
+
+    private function overview(?string $version, ?array $site): array
+    {
+        return [
+            'version' => $version,
+            'appliedAt' => null,
+            'active' => 1,
+            'retired' => 0,
+            'site' => $site,
+            'imports' => [],
+        ];
     }
 
     private function files(): array

@@ -9,6 +9,7 @@ use EducationalCurriculum\Admin\ImportManager;
 use EducationalCurriculum\Entity\CurriculumImport;
 use EducationalCurriculum\Job\Analyze;
 use EducationalCurriculum\Job\Apply;
+use EducationalCurriculum\Job\AssignSite;
 use EducationalCurriculum\Release\Reader;
 use EducationalCurriculum\Release\ReleaseException;
 use EducationalCurriculum\Sync\StructureWriter;
@@ -56,8 +57,81 @@ class ImportManagerTest extends TestCase
             'appliedAt' => null,
             'active' => 0,
             'retired' => 0,
+            'site' => null,
             'imports' => [],
         ], $this->manager()->overview());
+    }
+
+    public function testOverviewCountsTheTermsOutsideTheCurriculumSite(): void
+    {
+        $this->loadedVersion('1.1.2');
+        $this->api->willFind('sites', ['id' => 5], [new FakeResource(5, 'Currículo')]);
+        $this->api->willCount('items', ['item_set_id' => [80, 81], 'limit' => 0], 15438);
+        $this->api->willCount('items', ['item_set_id' => [80, 81], 'site_id' => 5, 'limit' => 0], 38);
+
+        $overview = $this->manager(self::BASE, 5)->overview();
+
+        $this->assertSame(['id' => 5, 'title' => 'Currículo', 'outside' => 15400], $overview['site']);
+    }
+
+    public function testOverviewOfACurriculumSiteBeforeTheFirstRelease(): void
+    {
+        $this->api->willFind('sites', ['id' => 5], [new FakeResource(5, 'Currículo')]);
+
+        $overview = $this->manager(self::BASE, 5)->overview();
+
+        $this->assertSame(['id' => 5, 'title' => 'Currículo', 'outside' => 0], $overview['site']);
+        $this->assertSame([], $this->api->callsTo('search', 'items'));
+    }
+
+    public function testOverviewShowsACurriculumSiteThatNoLongerExists(): void
+    {
+        $this->loadedVersion('1.1.2');
+
+        $overview = $this->manager(self::BASE, 5)->overview();
+
+        $this->assertSame(['id' => 5, 'title' => null, 'outside' => 0], $overview['site']);
+    }
+
+    public function testStartsAddingTheCurriculumToTheSite(): void
+    {
+        $this->loadedVersion('1.1.2');
+
+        $this->manager(self::BASE, 5)->assignSite();
+
+        $this->assertSame([[AssignSite::class, ['site_id' => 5]]], $this->dispatcher->dispatched);
+    }
+
+    public function testDoesNotAssignWithoutACurriculumSite(): void
+    {
+        $this->loadedVersion('1.1.2');
+
+        $this->expectException(ImportException::class);
+        $this->expectExceptionMessage('Choose the curriculum site in the module configuration first.');
+
+        $this->manager()->assignSite();
+    }
+
+    public function testDoesNotAssignBeforeTheFirstRelease(): void
+    {
+        $this->expectException(ImportException::class);
+        $this->expectExceptionMessage('No curriculum has been loaded yet.');
+
+        $this->manager(self::BASE, 5)->assignSite();
+    }
+
+    public function testDoesNotAssignWhileAnImportIsInProgress(): void
+    {
+        $this->loadedVersion('1.1.2');
+        $this->import(1, CurriculumImport::STATUS_APPLYING);
+
+        try {
+            $this->manager(self::BASE, 5)->assignSite();
+            $this->fail('The assignment waits for the import.');
+        } catch (ImportException $e) {
+            $this->assertSame(ImportManager::BUSY, $e->getMessage());
+        }
+        $this->assertSame([], $this->dispatcher->dispatched);
     }
 
     public function testOverviewOfALoadedCurriculum(): void
@@ -327,7 +401,7 @@ class ImportManagerTest extends TestCase
         });
     }
 
-    private function manager(string $uriBase = self::BASE): ImportManager
+    private function manager(string $uriBase = self::BASE, ?int $siteId = null): ImportManager
     {
         return new ImportManager(
             $this->entityManager,
@@ -338,7 +412,8 @@ class ImportManagerTest extends TestCase
             [
                 'file_store' => ['local' => ['base_path' => $this->files]],
                 'educationalcurriculum' => ['uri_base' => $uriBase],
-            ]
+            ],
+            $siteId
         );
     }
 

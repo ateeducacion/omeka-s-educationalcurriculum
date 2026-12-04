@@ -10,6 +10,7 @@ use EducationalCurriculum\Sync\StructureException;
 use EducationalCurriculum\Sync\StructureWriter;
 use EducationalCurriculumTest\Support\FakeApi;
 use EducationalCurriculumTest\Support\FakeResource;
+use EducationalCurriculumTest\Support\FakeSite;
 use PHPUnit\Framework\TestCase;
 
 class StructureWriterTest extends TestCase
@@ -142,6 +143,50 @@ class StructureWriterTest extends TestCase
         $this->assertSame(70, $structure->getTemplateId('cur:Etapa'));
         $this->assertSame(80, $structure->getCurriculumItemSetId());
         $this->assertSame(81, $structure->getRetiredItemSetId());
+    }
+
+    public function testAddsBothItemSetsToTheCurriculumSite(): void
+    {
+        $this->findItemSet('id/curriculo', 80);
+        $this->findItemSet('id/curriculo/retirados', 81);
+        $this->api->willCount('sites', ['id' => 5, 'limit' => 0], 1);
+        $this->api->willRead('sites', 5, new FakeSite(5, 'Currículo', [12]));
+        $writer = new StructureWriter($this->api, $this->importer, 5);
+
+        $structure = $writer->prepare($this->release(), []);
+
+        $this->assertSame([[5, ['o:site_item_set' => [
+            ['o:item_set' => ['o:id' => 12]],
+            ['o:item_set' => ['o:id' => 80]],
+            ['o:item_set' => ['o:id' => 81]],
+        ]], ['isPartial' => true]]], $this->api->callsTo('update', 'sites'));
+        $this->assertSame(5, $structure->getSiteId());
+    }
+
+    public function testRejectsACurriculumSiteThatDoesNotExist(): void
+    {
+        $this->api->willCount('sites', ['id' => 5, 'limit' => 0], 0);
+
+        try {
+            (new StructureWriter($this->api, $this->importer, 5))->prepare($this->release(), []);
+            $this->fail('A missing site is rejected.');
+        } catch (StructureException $e) {
+            $this->assertSame(
+                'The site 5 configured for the curriculum does not exist; change the module configuration.',
+                $e->getMessage()
+            );
+        }
+        $this->assertSame([], $this->api->callsTo('create', 'item_sets'), 'Nothing is written.');
+    }
+
+    public function testAddsTheCurriculumToNoSiteByDefault(): void
+    {
+        $structure = $this->writer->prepare($this->release(), []);
+
+        $this->assertNull($structure->getSiteId());
+        $this->assertSame([], array_filter($this->api->calls, function (array $call) {
+            return $call[1] === 'sites';
+        }));
     }
 
     public function testFindsTheItemSetsOfAnInstance(): void

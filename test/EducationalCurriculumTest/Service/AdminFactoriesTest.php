@@ -10,6 +10,7 @@ use EducationalCurriculum\Form\UploadForm;
 use EducationalCurriculum\Service\Controller\Admin\IndexControllerFactory;
 use EducationalCurriculum\Service\ImportManagerFactory;
 use EducationalCurriculumTest\Support\FakeApi;
+use EducationalCurriculumTest\Support\FakeSettings;
 use Laminas\ServiceManager\ServiceManager;
 use PHPUnit\Framework\TestCase;
 use stdClass;
@@ -23,6 +24,7 @@ class AdminFactoriesTest extends TestCase
             'Omeka\EntityManager' => new stdClass(),
             'Omeka\Job\Dispatcher' => new stdClass(),
             'Omeka\RdfImporter' => new stdClass(),
+            'Omeka\Settings' => new FakeSettings(),
             'Config' => ['educationalcurriculum' => ['uri_base' => 'https://example.org/']],
         ]]);
         $manager = (new ImportManagerFactory())($services, ImportManager::class);
@@ -48,6 +50,10 @@ class AdminFactoriesTest extends TestCase
         $route = $config['router']['routes']['admin']['child_routes']['educational-curriculum'];
         $this->assertSame('/educational-curriculum[/:action[/:id]]', $route['options']['route']);
         $this->assertSame(IndexController::class, $route['options']['defaults']['controller']);
+        $this->assertSame(
+            'index|upload|show|apply|analyze|discard|assign-site',
+            $route['options']['constraints']['action']
+        );
         $this->assertSame([
             'label' => 'Curriculum',
             'class' => 'o-icon-items',

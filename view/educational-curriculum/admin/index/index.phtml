@@ -2,6 +2,7 @@
 /**
  * @var \Laminas\View\Renderer\PhpRenderer $this
  * @var array $overview
+ * @var \Omeka\Form\ConfirmForm|null $assignSiteForm
  */
 $translate = $this->plugin('translate');
 $escape = $this->plugin('escapeHtml');
@@ -40,7 +41,28 @@ $date = function ($value) use ($translate) {
         <dt><?php echo $translate('Retired terms'); ?></dt>
         <dd class="value"><?php echo $escape((int) $overview['retired']); ?></dd>
     </div>
+    <div class="meta-group">
+        <dt><?php echo $translate('Curriculum site'); ?></dt>
+        <?php if ($overview['site'] === null): ?>
+        <dd class="value"><?php echo $translate('[No site]'); ?></dd>
+        <?php elseif ($overview['site']['title'] === null): ?>
+        <dd class="value error"><?php echo $escape(sprintf(
+            $translate('The configured site %d does not exist; change the module configuration.'),
+            $overview['site']['id']
+        )); ?></dd>
+        <?php else: ?>
+        <dd class="value"><?php echo $escape($overview['site']['title']); ?></dd>
+        <dd class="value"><?php echo $escape(sprintf(
+            $translate('Terms outside the site: %d'),
+            $overview['site']['outside']
+        )); ?></dd>
+        <?php endif; ?>
+    </div>
 </dl>
+
+<?php if ($assignSiteForm): ?>
+<?php echo $this->form($assignSiteForm); ?>
+<?php endif; ?>
 
 <h2><?php echo $translate('Imports'); ?></h2>
 <?php if ($overview['imports']): ?>
