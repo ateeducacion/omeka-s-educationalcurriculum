@@ -36,4 +36,12 @@ class FakeResource
     {
         return $this->label;
     }
+
+    /**
+     * The label, as the title of a site.
+     */
+    public function title()
+    {
+        return $this->label;
+    }
 }

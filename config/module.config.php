@@ -35,7 +35,7 @@ return [
                         'options' => [
                             'route' => '/educational-curriculum[/:action[/:id]]',
                             'constraints' => [
-                                'action' => 'index|upload|show|apply|analyze|discard',
+                                'action' => 'index|upload|show|apply|analyze|discard|assign-site',
                                 'id' => '\d+',
                             ],
                             'defaults' => [

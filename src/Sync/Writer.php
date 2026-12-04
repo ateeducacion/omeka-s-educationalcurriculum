@@ -11,14 +11,16 @@ use RuntimeException;
  *
  * First pass: create the new items with their literals and URIs. Second pass, once every target
  * exists: write the links of the new items and the changes of the modified and retired ones. Only
- * the properties that change are replaced; other properties and item sets of an item are kept.
+ * the properties that change are replaced; other properties, item sets and sites of an item are kept.
+ * New items are added to the «Currículo» site of the structure when it has one.
  */
 class Writer
 {
     const BATCH_SIZE = 100;
 
     /**
-     * Partial update that replaces the values of the cleared properties and appends item sets.
+     * Partial update that replaces the values of the cleared properties and appends item sets. It
+     * never sends o:site, so Omeka keeps the sites of the item.
      */
     const APPEND = ['isPartial' => true, 'collectionAction' => 'append'];
 
@@ -108,6 +110,11 @@ class Writer
         $data['o:item_set'] = [['o:id' => $structure->getCurriculumItemSetId()]];
         if ($item['retired']) {
             $data['o:item_set'][] = ['o:id' => $structure->getRetiredItemSetId()];
+        }
+        $siteId = $structure->getSiteId();
+        if ($siteId !== null) {
+            // Only this site: Omeka adds the sites that assign new items only when o:site is absent.
+            $data['o:site'] = [['o:id' => $siteId]];
         }
         $data['o:is_public'] = true;
         $values = [];

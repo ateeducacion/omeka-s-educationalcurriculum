@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: EducationalCurriculum\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-14 17:05+0000\n"
+"POT-Creation-Date: 2026-12-04 11:06+0000\n"
 "PO-Revision-Date: 2026-11-10 00:00+0000\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -10,78 +10,96 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: view/educational-curriculum/admin/index/index.phtml:10
+#: view/educational-curriculum/admin/index/index.phtml:11
 #: view/educational-curriculum/admin/index/show.phtml:17
 #: view/educational-curriculum/admin/index/show.phtml:21
 msgid "[None]"
 msgstr "[Ninguno]"
 
-#: view/educational-curriculum/admin/index/index.phtml:14
+#: view/educational-curriculum/admin/index/index.phtml:15
 #: view/educational-curriculum/admin/index/show.phtml:69
 #: view/educational-curriculum/admin/index/upload.phtml:11
 msgid "Curriculum"
 msgstr "Currículo"
 
-#: view/educational-curriculum/admin/index/index.phtml:18
+#: view/educational-curriculum/admin/index/index.phtml:19
 #: view/educational-curriculum/admin/index/upload.phtml:11
 msgid "Upload release"
 msgstr "Cargar versión"
 
-#: view/educational-curriculum/admin/index/index.phtml:26
+#: view/educational-curriculum/admin/index/index.phtml:27
 msgid "Loaded version"
 msgstr "Versión cargada"
 
-#: view/educational-curriculum/admin/index/index.phtml:28
+#: view/educational-curriculum/admin/index/index.phtml:29
 msgid "No release loaded yet"
 msgstr "Todavía no se ha cargado ninguna versión"
 
-#: view/educational-curriculum/admin/index/index.phtml:32
+#: view/educational-curriculum/admin/index/index.phtml:33
 msgid "Applied"
 msgstr "Aplicada"
 
-#: view/educational-curriculum/admin/index/index.phtml:36
+#: view/educational-curriculum/admin/index/index.phtml:37
 msgid "Current terms"
 msgstr "Términos vigentes"
 
-#: view/educational-curriculum/admin/index/index.phtml:40
+#: view/educational-curriculum/admin/index/index.phtml:41
 msgid "Retired terms"
 msgstr "Términos retirados"
 
 #: view/educational-curriculum/admin/index/index.phtml:45
+msgid "Curriculum site"
+msgstr "Sitio del currículo"
+
+#: view/educational-curriculum/admin/index/index.phtml:47
+msgid "[No site]"
+msgstr "[Ningún sitio]"
+
+#: view/educational-curriculum/admin/index/index.phtml:50
+#, php-format
+msgid "The configured site %d does not exist; change the module configuration."
+msgstr "El sitio %d configurado no existe; cambia la configuración del módulo."
+
+#: view/educational-curriculum/admin/index/index.phtml:56
+#, php-format
+msgid "Terms outside the site: %d"
+msgstr "Términos fuera del sitio: %d"
+
+#: view/educational-curriculum/admin/index/index.phtml:67
 msgid "Imports"
 msgstr "Cargas"
 
-#: view/educational-curriculum/admin/index/index.phtml:50
+#: view/educational-curriculum/admin/index/index.phtml:72
 msgid "Import"
 msgstr "Carga"
 
-#: view/educational-curriculum/admin/index/index.phtml:51
+#: view/educational-curriculum/admin/index/index.phtml:73
 msgid "Version"
 msgstr "Versión"
 
-#: view/educational-curriculum/admin/index/index.phtml:52
+#: view/educational-curriculum/admin/index/index.phtml:74
 #: view/educational-curriculum/admin/index/show.phtml:86
 msgid "Status"
 msgstr "Estado"
 
-#: view/educational-curriculum/admin/index/index.phtml:53
+#: view/educational-curriculum/admin/index/index.phtml:75
 #: view/educational-curriculum/admin/index/show.phtml:90
 msgid "Uploaded"
 msgstr "Subida"
 
-#: view/educational-curriculum/admin/index/index.phtml:54
+#: view/educational-curriculum/admin/index/index.phtml:76
 msgid "Updated"
 msgstr "Actualizada"
 
-#: view/educational-curriculum/admin/index/index.phtml:55
+#: view/educational-curriculum/admin/index/index.phtml:77
 msgid "Owner"
 msgstr "Propietario"
 
-#: view/educational-curriculum/admin/index/index.phtml:71
+#: view/educational-curriculum/admin/index/index.phtml:93
 msgid "[No owner]"
 msgstr "[Sin propietario]"
 
-#: view/educational-curriculum/admin/index/index.phtml:78
+#: view/educational-curriculum/admin/index/index.phtml:100
 msgid "No release has been uploaded yet."
 msgstr "Todavía no se ha subido ninguna versión."
 
@@ -245,6 +263,10 @@ msgstr "El vocabulario cur de la misma versión."
 msgid "Upload and analyze"
 msgstr "Subir y analizar"
 
+#: src/Form/ConfigForm.php:29
+msgid "Add the curriculum to this site so IsolatedSites users find it."
+msgstr "Añade el currículo a este sitio para que lo encuentren los usuarios limitados por IsolatedSites."
+
 #: src/Entity/CurriculumImport.php:20
 msgid "analyzing"
 msgstr "analizando"
@@ -277,24 +299,32 @@ msgstr "aplicada"
 msgid "discarded"
 msgstr "descartada"
 
-#: src/Admin/ImportManager.php:36
+#: src/Admin/ImportManager.php:40
 msgid "Another import is being analyzed or applied; wait until it finishes."
 msgstr "Hay otra carga analizándose o aplicándose; espera a que termine."
 
-#: src/Admin/ImportManager.php:119
+#: src/Admin/ImportManager.php:121
+msgid "Choose the curriculum site in the module configuration first."
+msgstr "Elige primero el sitio del currículo en la configuración del módulo."
+
+#: src/Admin/ImportManager.php:125
+msgid "No curriculum has been loaded yet."
+msgstr "Todavía no se ha cargado ningún currículo."
+
+#: src/Admin/ImportManager.php:147
 #, php-format
 msgid "The release publishes its URIs under %s, not under %s."
 msgstr "La versión publica sus URI bajo %s, no bajo %s."
 
-#: src/Admin/ImportManager.php:150
+#: src/Admin/ImportManager.php:176
 msgid "This import cannot be analyzed now."
 msgstr "Esta carga no se puede analizar ahora."
 
-#: src/Admin/ImportManager.php:164
+#: src/Admin/ImportManager.php:190
 msgid "Only an analyzed import without errors can be applied."
 msgstr "Solo se puede aplicar una carga analizada y sin errores."
 
-#: src/Admin/ImportManager.php:181
+#: src/Admin/ImportManager.php:206
 msgid "Applied imports and imports in progress cannot be discarded."
 msgstr "Las cargas aplicadas y las que están en curso no se pueden descartar."
 
@@ -389,38 +419,46 @@ msgstr "No se puede leer cur.ttl."
 msgid "cur.ttl does not declare the namespace %s."
 msgstr "cur.ttl no declara el espacio de nombres %s."
 
-#: src/Controller/Admin/IndexController.php:59
+#: src/Controller/Admin/IndexController.php:47
+msgid "Add the curriculum to the site"
+msgstr "Añadir el currículo al sitio"
+
+#: src/Controller/Admin/IndexController.php:64
+msgid "The curriculum is being added to the site; its job log reports the result."
+msgstr "Se está añadiendo el currículo al sitio; el registro del trabajo indica el resultado."
+
+#: src/Controller/Admin/IndexController.php:91
 msgid "Upload the three files of the release."
 msgstr "Sube los tres ficheros de la versión."
 
-#: src/Controller/Admin/IndexController.php:64
+#: src/Controller/Admin/IndexController.php:96
 #, php-format
 msgid "Release %s uploaded; its analysis has started."
 msgstr "Versión %s subida; ha comenzado su análisis."
 
-#: src/Controller/Admin/IndexController.php:112
+#: src/Controller/Admin/IndexController.php:144
 msgid "Apply"
 msgstr "Aplicar"
 
-#: src/Controller/Admin/IndexController.php:115
+#: src/Controller/Admin/IndexController.php:147
 msgid "Analyze again"
 msgstr "Volver a analizar"
 
-#: src/Controller/Admin/IndexController.php:118
+#: src/Controller/Admin/IndexController.php:150
 msgid "Discard"
 msgstr "Descartar"
 
-#: src/Controller/Admin/IndexController.php:135
+#: src/Controller/Admin/IndexController.php:167
 msgid ""
 "The release is being applied. This page shows the result when the job ends."
 msgstr ""
 "La versión se está aplicando. Esta página muestra el resultado cuando "
 "termine el trabajo."
 
-#: src/Controller/Admin/IndexController.php:144
+#: src/Controller/Admin/IndexController.php:176
 msgid "The import is being analyzed again."
 msgstr "La carga se está analizando de nuevo."
 
-#: src/Controller/Admin/IndexController.php:152
+#: src/Controller/Admin/IndexController.php:184
 msgid "Import discarded."
 msgstr "Carga descartada."

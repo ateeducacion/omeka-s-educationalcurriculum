@@ -4,7 +4,8 @@ declare(strict_types=1);
 namespace EducationalCurriculum\Sync;
 
 /**
- * Ids of what the curriculum items are written with: properties, classes, templates and item sets.
+ * Ids of what the curriculum items are written with: properties, classes, templates, item sets and
+ * the optional «Currículo» site.
  */
 class Structure
 {
@@ -13,19 +14,22 @@ class Structure
     private $templateIds;
     private $curriculumItemSetId;
     private $retiredItemSetId;
+    private $siteId;
 
     public function __construct(
         array $propertyIds,
         array $classIds,
         array $templateIds,
         int $curriculumItemSetId,
-        int $retiredItemSetId
+        int $retiredItemSetId,
+        ?int $siteId = null
     ) {
         $this->propertyIds = $propertyIds;
         $this->classIds = $classIds;
         $this->templateIds = $templateIds;
         $this->curriculumItemSetId = $curriculumItemSetId;
         $this->retiredItemSetId = $retiredItemSetId;
+        $this->siteId = $siteId;
     }
 
     public function getPropertyId(string $term): int
@@ -57,5 +61,13 @@ class Structure
     public function getRetiredItemSetId(): int
     {
         return $this->retiredItemSetId;
+    }
+
+    /**
+     * The site the items and item sets are added to, or null to add them to none.
+     */
+    public function getSiteId(): ?int
+    {
+        return $this->siteId;
     }
 }

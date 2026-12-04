@@ -6,9 +6,11 @@ namespace EducationalCurriculum\Admin;
 use EducationalCurriculum\Entity\CurriculumImport;
 use EducationalCurriculum\Job\Analyze;
 use EducationalCurriculum\Job\Apply;
+use EducationalCurriculum\Job\AssignSite;
 use EducationalCurriculum\Module;
 use EducationalCurriculum\Release\Reader;
 use EducationalCurriculum\Release\ReleaseException;
+use EducationalCurriculum\Sync\SiteAssigner;
 use EducationalCurriculum\Sync\StructureWriter;
 use EducationalCurriculum\Sync\Synchronizer;
 use Omeka\Entity\Job;
@@ -17,7 +19,8 @@ use SplFileObject;
 
 /**
  * What the curriculum pages do: show the loaded curriculum and the imports, accept an upload,
- * start the analysis and the apply step, discard an import and read its report.
+ * start the analysis and the apply step, discard an import, read its report and add the loaded
+ * curriculum to the «Currículo» site.
  */
 class ImportManager
 {
@@ -42,12 +45,14 @@ class ImportManager
     private $reader;
     private $structureWriter;
     private $config;
+    private $siteId;
 
     /**
      * @param \Doctrine\ORM\EntityManager $entityManager
      * @param \Omeka\Api\Manager $api
      * @param \Omeka\Job\Dispatcher $dispatcher
      * @param array $config The application configuration
+     * @param int|null $siteId The configured «Currículo» site, or null for none
      */
     public function __construct(
         $entityManager,
@@ -55,7 +60,8 @@ class ImportManager
         $dispatcher,
         Reader $reader,
         StructureWriter $structureWriter,
-        array $config
+        array $config,
+        ?int $siteId = null
     ) {
         $this->entityManager = $entityManager;
         $this->api = $api;
@@ -63,10 +69,12 @@ class ImportManager
         $this->reader = $reader;
         $this->structureWriter = $structureWriter;
         $this->config = $config;
+        $this->siteId = $siteId;
     }
 
     /**
-     * Loaded version, when it was applied, active and retired items, and the imports, newest first.
+     * Loaded version, when it was applied, active and retired items, the «Currículo» site and the
+     * imports, newest first.
      */
     public function overview(): array
     {
@@ -97,8 +105,27 @@ class ImportManager
             'appliedAt' => $appliedAt,
             'active' => $active,
             'retired' => $retired,
+            'site' => $this->siteOverview($sets),
             'imports' => $imports,
         ];
+    }
+
+    /**
+     * Start adding the loaded curriculum to the configured site.
+     *
+     * @throws ImportException
+     */
+    public function assignSite(): void
+    {
+        if ($this->siteId === null) {
+            throw new ImportException('Choose the curriculum site in the module configuration first.'); // @translate
+        }
+        $sets = $this->structureWriter->findItemSets($this->uriBase());
+        if ($sets['curriculum'] === null) {
+            throw new ImportException('No curriculum has been loaded yet.'); // @translate
+        }
+        $this->checkNothingRunning();
+        $this->dispatcher->dispatch(AssignSite::class, ['site_id' => $this->siteId]);
     }
 
     /**
@@ -255,6 +282,29 @@ class ImportManager
         if ($this->repository()->findBy(['status' => self::RUNNING])) {
             throw new ImportException(self::BUSY);
         }
+    }
+
+    /**
+     * The configured site: its title (null when it no longer exists) and how many curriculum
+     * items are outside it; null when no site is configured.
+     */
+    private function siteOverview(array $sets): ?array
+    {
+        if ($this->siteId === null) {
+            return null;
+        }
+        $found = $this->api->search('sites', ['id' => $this->siteId])->getContent();
+        if (!$found) {
+            return ['id' => $this->siteId, 'title' => null, 'outside' => 0];
+        }
+        $itemSetIds = array_values(array_filter($sets, function ($id) {
+            return $id !== null;
+        }));
+        $outside = 0;
+        if ($itemSetIds) {
+            $outside = (new SiteAssigner($this->api))->countItemsOutside($this->siteId, $itemSetIds);
+        }
+        return ['id' => $this->siteId, 'title' => $found[0]->title(), 'outside' => $outside];
     }
 
     private function loadedVersion(?int $itemSetId): ?string

@@ -68,6 +68,12 @@ class FakeApi
         return new FakeResponse(new FakeResource((int) $id));
     }
 
+    public function batchUpdate($resource, array $ids, array $data = [], array $options = [])
+    {
+        $this->calls[] = ['batchUpdate', $resource, $ids, $data, $options];
+        return new FakeResponse([]);
+    }
+
     /**
      * Calls of one method on one resource, without the method and resource names.
      */

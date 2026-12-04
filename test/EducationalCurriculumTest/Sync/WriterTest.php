@@ -179,6 +179,60 @@ class WriterTest extends TestCase
         $this->assertArrayNotHasKey('o:resource_template', $created);
     }
 
+    public function testAddsNewItemsOnlyToTheCurriculumSite(): void
+    {
+        $item = $this->newItem('etapa:ESO', 'cur:Etapa', ['dcterms:identifier' => [$this->literal('etapa:ESO')]]);
+
+        $this->writer()->apply($this->plan(['new' => [$item]]), $this->siteStructure(), []);
+
+        $created = $this->api->callsTo('create', 'items')[0][0];
+        $this->assertSame([['o:id' => 5]], $created['o:site']);
+        $this->assertSame([['o:id' => 80]], $created['o:item_set']);
+    }
+
+    public function testLeavesTheSitesOfNewItemsToOmekaWithoutACurriculumSite(): void
+    {
+        $item = $this->newItem('etapa:ESO', 'cur:Etapa', ['dcterms:identifier' => [$this->literal('etapa:ESO')]]);
+
+        $this->writer()->apply($this->plan(['new' => [$item]]), $this->structure, []);
+
+        $this->assertArrayNotHasKey('o:site', $this->api->callsTo('create', 'items')[0][0]);
+    }
+
+    /**
+     * A partial update without o:site keeps the sites of the item, whatever the collection action.
+     */
+    public function testUpdatesKeepTheSitesOfModifiedAndRetiredItems(): void
+    {
+        $plan = $this->plan([
+            'new' => [$this->newItem('ce:X1', 'cur:CompetenciaEspecifica', [
+                'dcterms:identifier' => [$this->literal('ce:X1')],
+                'cur:etapa' => [$this->link('etapa:ESO')],
+            ])],
+            'modified' => [[
+                'identifier' => 'etapa:ESO',
+                'item' => 5,
+                'class' => 'cur:Etapa',
+                'changes' => ['skos:prefLabel' => ['before' => [], 'after' => [$this->literal('New')]]],
+            ]],
+            'retired' => [[
+                'identifier' => 'crit:X1',
+                'item' => 6,
+                'class' => 'cur:CriterioEvaluacion',
+                'changes' => ['skos:changeNote' => ['before' => [], 'after' => [$this->literal('Retirado')]]],
+            ]],
+        ]);
+
+        $this->writer()->apply($plan, $this->siteStructure(), ['etapa:ESO' => 5, 'crit:X1' => 6]);
+
+        $updates = $this->api->callsTo('update', 'items');
+        $this->assertCount(3, $updates);
+        foreach ($updates as [$id, $data, $options]) {
+            $this->assertArrayNotHasKey('o:site', $data, sprintf('Item %d keeps its sites.', $id));
+            $this->assertSame(self::APPEND, $options);
+        }
+    }
+
     public function testWritesInBatchesAndLogsProgress(): void
     {
         $new = [];
@@ -231,6 +285,18 @@ class WriterTest extends TestCase
         $this->expectExceptionMessage('No item for the link to etapa:XXX.');
 
         $this->writer()->apply($plan, $this->structure, ['etapa:ESO' => 5]);
+    }
+
+    private function siteStructure(): Structure
+    {
+        return new Structure(
+            ['dcterms:identifier' => 10, 'skos:prefLabel' => 200, 'cur:etapa' => 300, 'skos:changeNote' => 204],
+            ['cur:Etapa' => 60, 'cur:CompetenciaEspecifica' => 64, 'cur:CriterioEvaluacion' => 66],
+            ['cur:Etapa' => 70],
+            80,
+            81,
+            5
+        );
     }
 
     private function writer(int $batchSize = 100): Writer

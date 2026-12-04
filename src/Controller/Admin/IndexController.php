@@ -39,7 +39,38 @@ class IndexController extends AbstractActionController
 
     public function indexAction()
     {
-        return new ViewModel(['overview' => $this->manager->overview()]);
+        $overview = $this->manager->overview();
+        $form = null;
+        if ($overview['version'] !== null && isset($overview['site']['title'])) {
+            $form = $this->getForm(ConfirmForm::class);
+            $form->setAttribute('action', $this->url()->fromRoute(self::ROUTE, ['action' => 'assign-site']));
+            $form->setButtonLabel('Add the curriculum to the site'); // @translate
+        }
+        return new ViewModel(['overview' => $overview, 'assignSiteForm' => $form]);
+    }
+
+    /**
+     * Start adding the loaded curriculum to the configured site after a confirmed POST.
+     */
+    public function assignSiteAction()
+    {
+        if ($this->getRequest()->isPost()) {
+            $form = $this->getForm(ConfirmForm::class);
+            $form->setData($this->getRequest()->getPost());
+            if ($form->isValid()) {
+                try {
+                    $this->manager->assignSite();
+                    $this->messenger()->addSuccess(
+                        'The curriculum is being added to the site; its job log reports the result.' // @translate
+                    );
+                } catch (ImportException $e) {
+                    $this->messenger()->addError(new Message($e->getTemplate(), ...$e->getArgs()));
+                }
+            } else {
+                $this->messenger()->addFormErrors($form);
+            }
+        }
+        return $this->redirect()->toRoute(self::ROUTE, ['action' => 'index']);
     }
 
     public function uploadAction()

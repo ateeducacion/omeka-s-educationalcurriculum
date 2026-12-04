@@ -7,7 +7,8 @@ use EducationalCurriculum\Release\Release;
 
 /**
  * Creates or updates what the curriculum items need before they are written: the cur vocabulary,
- * one resource template per class and the two item sets.
+ * one resource template per class and the two item sets, which are added to the «Currículo» site
+ * when one is configured.
  */
 class StructureWriter
 {
@@ -26,6 +27,7 @@ class StructureWriter
 
     private $api;
     private $rdfImporter;
+    private $siteId;
     private $propertyIds = [];
     private $classIds = [];
     private $classLabels = [];
@@ -33,11 +35,13 @@ class StructureWriter
     /**
      * @param \Omeka\Api\Manager $api
      * @param \Omeka\Stdlib\RdfImporter $rdfImporter
+     * @param int|null $siteId The «Currículo» site, or null to add the curriculum to no site
      */
-    public function __construct($api, $rdfImporter)
+    public function __construct($api, $rdfImporter, ?int $siteId = null)
     {
         $this->api = $api;
         $this->rdfImporter = $rdfImporter;
+        $this->siteId = $siteId;
     }
 
     /**
@@ -67,6 +71,13 @@ class StructureWriter
      */
     public function prepare(Release $release, array $classProperties, array $extraProperties = []): Structure
     {
+        $siteAssigner = new SiteAssigner($this->api);
+        if ($this->siteId !== null && !$siteAssigner->siteExists($this->siteId)) {
+            throw new StructureException(sprintf(
+                'The site %d configured for the curriculum does not exist; change the module configuration.',
+                $this->siteId
+            ));
+        }
         foreach (['dcterms:title', 'dcterms:identifier', 'dcterms:license', 'dcterms:hasVersion',
             'skos:prefLabel', 'skos:definition'] as $term) {
             $this->propertyId($term);
@@ -96,7 +107,11 @@ class StructureWriter
             'dcterms:identifier' => [$this->uri('dcterms:identifier', $base . self::RETIRED_PATH)],
         ]);
 
-        return new Structure($this->propertyIds, $this->classIds, $templateIds, $curriculum, $retired);
+        if ($this->siteId !== null) {
+            $siteAssigner->assignItemSets($this->siteId, [$curriculum, $retired]);
+        }
+
+        return new Structure($this->propertyIds, $this->classIds, $templateIds, $curriculum, $retired, $this->siteId);
     }
 
     /**
