@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 jobs:
-  lint_and_test:
+  lint_and_test_matrix:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -73,3 +73,15 @@ jobs:
           files: coverage.xml
           disable_search: true
           fail_ci_if_error: true
+
+  # The branch ruleset requires the stable context `lint_and_test`, but a
+  # matrix job reports `lint_and_test_matrix (8.3)` / `(8.4)` / `(8.5)`.
+  # This job keeps the required name while failing whenever a matrix entry fails.
+  lint_and_test:
+    name: lint_and_test
+    needs: [lint_and_test_matrix]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every matrix job
+        if: needs.lint_and_test_matrix.result != 'success'
+        run: exit 1
