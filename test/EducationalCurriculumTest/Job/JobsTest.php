@@ -26,9 +26,6 @@ class JobsTest extends TestCase
     {
         $this->import = new CurriculumImport();
         $id = new ReflectionProperty(CurriculumImport::class, 'id');
-        if (PHP_VERSION_ID < 80100) {
-            $id->setAccessible(true);
-        }
         $id->setValue($this->import, 7);
         $this->import->setVersion('1.1.2');
         $this->entityManager = new class ($this->import) {
