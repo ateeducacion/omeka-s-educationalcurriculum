@@ -38,4 +38,4 @@ onto Omeka vocabularies, properties and resource templates), `omeka-s-blueprints
 Not installed: `omeka-s-theme-development`, `omeka-s-rest-api`, `omeka-s-cli` and
 `omeka-s-cli-extension`.
 
-Project rules take precedence; the module targets Omeka S `^4.2.0` and PHP `^8.2`.
+Project rules take precedence; the module targets Omeka S `^4.2.0` and PHP `^8.3`.

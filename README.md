@@ -64,7 +64,7 @@ least 512M.
 ## Requirements
 
 - Omeka S 4.2 or later
-- PHP 8.2+
+- PHP 8.3+
 - The module installs the SKOS vocabulary unless it is already installed.
 
 > Omeka S checks `omeka_version_constraint` when it discovers a module, but it does
