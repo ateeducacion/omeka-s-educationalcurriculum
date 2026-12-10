@@ -105,9 +105,6 @@ class FakeEntityManager
     private function setId($entity, int $id): void
     {
         $property = new ReflectionProperty(get_class($entity), 'id');
-        if (PHP_VERSION_ID < 80100) {
-            $property->setAccessible(true);
-        }
         $property->setValue($entity, $id);
     }
 }
