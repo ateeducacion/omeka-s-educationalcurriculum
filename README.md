@@ -63,8 +63,8 @@ least 512M.
 
 ## Requirements
 
-- Omeka S 4.2 or later
-- PHP 7.4+
+- Omeka S 4.1 or later (4.x). The module uses no feature introduced in 4.2.
+- PHP 7.4+ (Omeka S 4.2 itself requires PHP 8.1+)
 - The module installs the SKOS vocabulary unless it is already installed.
 
 ## Quick Start (Docker)

@@ -24,6 +24,6 @@ class ModuleConfigTest extends TestCase
         $ini = parse_ini_file(dirname(__DIR__, 3) . '/config/module.ini', true);
 
         $this->assertSame('EducationalCurriculum', $ini['info']['name']);
-        $this->assertSame('^4.2.0', $ini['info']['omeka_version_constraint']);
+        $this->assertSame('^4.1.0', $ini['info']['omeka_version_constraint']);
     }
 }
