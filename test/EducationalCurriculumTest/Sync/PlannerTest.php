@@ -164,6 +164,27 @@ class PlannerTest extends TestCase
         $this->assertFalse($plan->isEmpty());
     }
 
+    /**
+     * Analyzing an old import again after a newer release was applied must not let it be applied.
+     */
+    public function testReportsAReleaseOlderThanTheLoadedVersion(): void
+    {
+        $plan = $this->planner->plan('1.1.2', [$this->stage()], [], self::VOCABULARY, self::VOCABULARY, '1.2.0');
+
+        $this->assertSame(
+            [$this->error(Plan::ERROR_OLDER_VERSION, null, null, ['loaded' => '1.2.0'])],
+            $plan->getErrors()
+        );
+    }
+
+    public function testAcceptsTheLoadedOrANewerVersion(): void
+    {
+        foreach (['1.1.2', '1.1.1', '1.0.10'] as $loaded) {
+            $plan = $this->planner->plan('1.1.2', [$this->stage()], [], self::VOCABULARY, self::VOCABULARY, $loaded);
+            $this->assertFalse($plan->hasErrors(), $loaded);
+        }
+    }
+
     public function testReportsAnItemWhoseIdentifierIsNotInTheRelease(): void
     {
         $plan = $this->planSame([], [$this->current(9, $this->stage())]);

@@ -32,7 +32,13 @@ loaded version, the current and retired terms and the history of imports.
    written and the import must be analyzed again.
 
 An import that was not applied can be discarded. An interrupted apply step is analyzed again; the
-new report shows what is left. Properties and item sets added to the items by hand or by other
+new report shows what is left. Only one import is analyzed or applied at a time, and a release older
+than the loaded one cannot be applied, even when an old import is analyzed again.
+
+If a job stops without saving its result, for example on a PHP fatal error or when it is stopped
+from **Jobs**, its import is released the next time the Curriculum page is used. It becomes `stale`
+or `interrupted`, so it can be analyzed again or discarded. A job counts as stopped when Omeka shows
+it as ended, when its process is gone, or after 6 hours. Properties and item sets added to the items by hand or by other
 modules are kept; values of the properties the module owns are replaced. Uninstalling the module
 removes its imports and their files, not the items, item sets, templates or vocabularies.
 

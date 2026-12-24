@@ -18,6 +18,7 @@ class Plan
     const ERROR_UNKNOWN_LINK = 'unknown_link';
     const ERROR_VOCABULARY_TERM_REMOVED = 'vocabulary_term_removed';
     const ERROR_VOCABULARY_TERM_MISSING = 'vocabulary_term_missing';
+    const ERROR_OLDER_VERSION = 'older_version';
 
     private $version;
     private $summary;

@@ -198,6 +198,17 @@ class StructureWriterTest extends TestCase
         $this->assertSame(['curriculum' => 80, 'retired' => null], $this->writer->findItemSets(self::BASE));
     }
 
+    public function testReadsTheLoadedVersion(): void
+    {
+        $this->assertNull($this->writer->loadedVersion(null));
+
+        $this->api->willRead('item_sets', 80, new FakeResource(80, '', ['dcterms:hasVersion' => '1.2.0']));
+        $this->assertSame('1.2.0', $this->writer->loadedVersion(80));
+
+        $this->api->willRead('item_sets', 81, new FakeResource(81));
+        $this->assertNull($this->writer->loadedVersion(81));
+    }
+
     public function testRecordsTheLoadedVersionLast(): void
     {
         $structure = $this->writer->prepare($this->release(), []);

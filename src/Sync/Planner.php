@@ -17,15 +17,20 @@ class Planner
      * @param CurrentItem[] $current Items of the curriculum item set
      * @param string[] $currentVocabulary Terms of the installed cur vocabulary (cur:Etapa, cur:etapa…)
      * @param string[] $newVocabulary Terms of the cur.ttl of the release
+     * @param string|null $loadedVersion Version already loaded in Omeka, if any
      */
     public function plan(
         string $version,
         array $desired,
         array $current,
         array $currentVocabulary,
-        array $newVocabulary
+        array $newVocabulary,
+        ?string $loadedVersion = null
     ): Plan {
         $errors = [];
+        if ($loadedVersion !== null && version_compare($version, $loadedVersion, '<')) {
+            $errors[] = $this->error(Plan::ERROR_OLDER_VERSION, null, null, ['loaded' => $loadedVersion]);
+        }
         $nodes = [];
         foreach ($desired as $node) {
             $nodes[$node->getIdentifier()] = $node;

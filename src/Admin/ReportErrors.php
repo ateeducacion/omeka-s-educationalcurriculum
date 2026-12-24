@@ -59,6 +59,11 @@ class ReportErrors
                     'The release uses %s, which its cur.ttl does not define.', // @translate
                     [$detail['term']],
                 ];
+            case Plan::ERROR_OLDER_VERSION:
+                return [
+                    'The release is older than the loaded version %s.', // @translate
+                    [$detail['loaded']],
+                ];
             default:
                 return [
                     'Unknown error %s.', // @translate
