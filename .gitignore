@@ -6,3 +6,5 @@ themes/
 vendor/
 
 /coverage.xml
+/build/
+/*.zip.sha256
