@@ -1,28 +1,89 @@
 ---
 name: Release
 
+# Publishing a GitHub release tagged vX.Y.Z (or X.Y.Z) tests the tagged commit, builds
+# EducationalCurriculum-X.Y.Z.zip with `make package` and attaches it with its .sha256.
 on:
   release:
     types: [published]
 
+permissions: {}
+
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
 jobs:
-  build_and_upload:
+  verify:
+    name: Lint and test the tagged commit
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      # Checkout the code
       - uses: actions/checkout@v7
-
-      - name: Set environment variables
-        run: |
-          echo "RELEASE_TAG=${GITHUB_REF##*/}" >> $GITHUB_ENV
-
-      - name: Create package using the Makefile
-        run: make package VERSION=${RELEASE_TAG}
-
-      - name: Upload ZIP to the release
-        uses: softprops/action-gh-release@v3
         with:
-          files: EducationalCurriculum-${{ env.RELEASE_TAG }}.zip
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
 
+      - name: PHP setup
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          extensions: mbstring, intl, curl, dom, json, pdo, mysql, xml, zip
+          tools: composer
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Install gettext
+        run: sudo apt-get install -y gettext
+
+      - name: Check untranslated strings
+        run: make check-untranslated
+
+      - name: Run code linting
+        run: vendor/bin/phpcs . --standard=PSR2 --ignore=vendor/,assets/,node_modules/,tests/js/,tests/ --extensions=php
+
+      - name: Run unit tests
+        run: vendor/bin/phpunit -c test/phpunit.xml
+
+  publish:
+    name: Build and attach the module ZIP
+    needs: verify
+    runs-on: ubuntu-latest
+    # Only this job can write, and it runs no third-party code: git, msgfmt, zip and gh.
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Read the version from the tag
+        run: |
+          version="${RELEASE_TAG#v}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::The release tag must look like vX.Y.Z."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Install gettext
+        run: sudo apt-get install -y gettext
+
+      - name: Build the package
+        run: make package VERSION="$VERSION"
+
+      - name: Check the package
+        run: make check-package VERSION="$VERSION"
+
+      - name: Attach the package to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$RELEASE_TAG" \
+            "EducationalCurriculum-$VERSION.zip" \
+            "EducationalCurriculum-$VERSION.zip.sha256" \
+            --clobber --repo "$GITHUB_REPOSITORY"

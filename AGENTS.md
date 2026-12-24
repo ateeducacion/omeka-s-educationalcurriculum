@@ -27,8 +27,9 @@ constraints merely to run checks. Run focused tests while iterating and the full
 submitting. Report actual commands/results and missing prerequisites; do not claim unrun browser tests.
 For guidance-only edits, validate skill frontmatter, links, symlinks, workflow syntax and package exclusions.
 
-`make package VERSION=X.Y.Z` rewrites version metadata. Use an isolated checkout and inspect the ZIP
-before a release. Keep agent tooling out of both release and source archives.
+`make package VERSION=X.Y.Z` builds the ZIP from `HEAD` (uncommitted changes are left out) and
+sets the version only inside the ZIP; `make check-package VERSION=X.Y.Z` inspects it. Publishing a
+`vX.Y.Z` GitHub release runs `.github/workflows/release.yml`, which attaches the checked ZIP. Keep agent tooling out of both release and source archives.
 
 ## Agent skills and automation
 

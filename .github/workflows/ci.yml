@@ -56,6 +56,12 @@ jobs:
       - name: Run unit tests with coverage
         run: make test-coverage
 
+      # Catch packaging problems before a release: the ZIP built from this commit must pass.
+      - name: Build and check the package
+        run: |
+          make package VERSION=0.0.0-ci
+          make check-package VERSION=0.0.0-ci
+
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
         with:

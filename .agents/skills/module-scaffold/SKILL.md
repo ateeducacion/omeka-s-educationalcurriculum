@@ -19,4 +19,5 @@ Inspect `Module.php`, `config/module.ini`, `config/module.config.php`, `composer
 
 Run PHPCS and PHPUnit through the documented commands. For packaging changes, inspect an isolated ZIP:
 correct module root, config files present, and no agent tooling, tests or development dependencies.
-Do not run the version-mutating package recipe in a dirty checkout.
+`make package` builds from `HEAD`, so commit packaging changes before checking the ZIP with
+`make check-package`.

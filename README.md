@@ -89,7 +89,7 @@ Users created automatically (from `blueprint.json`):
 - `make enable-module`: Enable this module inside Omeka S
 - `make lint`: Run PHP_CodeSniffer (PSR2)
 - `make test`: Run PHPUnit tests
-- `make package VERSION=x.y.z`: Build a distributable ZIP
+- `make package VERSION=x.y.z`: Build a distributable ZIP from `HEAD`; `make check-package VERSION=x.y.z` checks it
 
 Run `make help` to see all targets.
 
@@ -117,6 +117,20 @@ EducationalCurriculum/
 ├── Makefile                     # Dev helpers (docker, i18n, tests, packaging)
 └── README.md                    # This file
 ```
+
+## Releasing
+
+1. Make sure `main` is green and `language/es.po` is complete (`make i18n`).
+2. Publish a GitHub release from `main` with a new tag `vX.Y.Z` (for example `v0.1.0`). Leave
+   `version` as `0.0.0` in `config/module.ini`: the package carries the version of the tag.
+3. The **Release** workflow lints and tests the tagged commit, builds
+   `EducationalCurriculum-X.Y.Z.zip` with `make package`, checks it with `make check-package` and
+   attaches it to the release with its `.sha256` file.
+
+To try a package locally, run `make package VERSION=X.Y.Z && make check-package VERSION=X.Y.Z`.
+The ZIP is built from the committed tree (`HEAD`) without changing the checkout. It holds a single
+`EducationalCurriculum/` folder, ready to unzip into Omeka's `modules/` directory, and leaves out
+the `export-ignore` paths of `.gitattributes` (tests, development and agent files).
 
 ## Translations
 

@@ -72,18 +72,66 @@ shell: check-docker
 clean: check-docker
 	docker compose down -v --remove-orphans
 
-# Generate the EducationalCurriculum-X.X.X.zip package
+MODULE_NAME := EducationalCurriculum
+BUILD_DIR := build
+PACKAGE := $(MODULE_NAME)-$(VERSION).zip
+VERSION_REGEX := ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$$
+
+# Build EducationalCurriculum-X.Y.Z.zip (and its .sha256) from the committed tree (HEAD).
+# The ZIP holds one EducationalCurriculum/ folder, skips export-ignore paths (.gitattributes),
+# carries the version in module.ini and freshly compiled .mo files. The checkout is not modified.
+.PHONY: package check-package
 package:
-	@if [ -z "$(VERSION)" ]; then \
-		echo "Error: VERSION not specified. Use 'make package VERSION=1.2.3'"; \
+	@if ! printf '%s' "$(VERSION)" | grep -Eq '$(VERSION_REGEX)'; then \
+		echo "Error: VERSION must look like X.Y.Z. Use 'make package VERSION=1.2.3'"; \
 		exit 1; \
 	fi
-	@echo "Updating version to $(VERSION) in module.ini..."
-	$(SED_INPLACE) 's/^\([[:space:]]*version[[:space:]]*=[[:space:]]*\).*$$/\1"$(VERSION)"/' config/module.ini
-	@echo "Creating ZIP archive: EducationalCurriculum-$(VERSION).zip..."
-	composer archive --format=zip --file="EducationalCurriculum-$(VERSION)"
-	@echo "Restoring version to 0.0.0 in module.ini..."
-	$(SED_INPLACE) 's/^\([[:space:]]*version[[:space:]]*=[[:space:]]*\).*$$/\1"0.0.0"/' config/module.ini
+	@if [ -n "$$(git status --porcelain --untracked-files=no)" ]; then \
+		echo "Warning: uncommitted changes are not packaged; the ZIP is built from HEAD."; \
+	fi
+	@rm -rf "$(BUILD_DIR)" "$(PACKAGE)" "$(PACKAGE).sha256"
+	@mkdir -p "$(BUILD_DIR)"
+	git archive --format=tar --prefix="$(MODULE_NAME)/" HEAD | tar -x -C "$(BUILD_DIR)"
+	$(SED_INPLACE) 's/^\([[:space:]]*version[[:space:]]*=[[:space:]]*\).*$$/\1"$(VERSION)"/' \
+		"$(BUILD_DIR)/$(MODULE_NAME)/config/module.ini"
+	@git ls-files 'language/*.po' | while read po; do \
+		mo="$(BUILD_DIR)/$(MODULE_NAME)/$${po%.po}.mo"; \
+		git show "HEAD:$$po" | msgfmt --check-format -o "$$mo" - || exit 1; \
+		echo "Compiled $$po -> $$mo"; \
+	done
+	cd "$(BUILD_DIR)" && zip -qrX "../$(PACKAGE)" "$(MODULE_NAME)"
+	@if command -v sha256sum >/dev/null 2>&1; then \
+		sha256sum "$(PACKAGE)" > "$(PACKAGE).sha256"; \
+	else \
+		shasum -a 256 "$(PACKAGE)" > "$(PACKAGE).sha256"; \
+	fi
+	@rm -rf "$(BUILD_DIR)"
+	@echo "Created $(PACKAGE) and $(PACKAGE).sha256"
+
+# Check a package built by 'make package VERSION=X.Y.Z' before publishing it
+check-package:
+	@test -f "$(PACKAGE)" || { echo "Error: $(PACKAGE) not found; run 'make package VERSION=$(VERSION)'"; exit 1; }
+	@unzip -Z1 "$(PACKAGE)" > "$(PACKAGE).list"; \
+	status=0; \
+	if grep -v '^$(MODULE_NAME)/' "$(PACKAGE).list"; then \
+		echo "Error: entries outside the $(MODULE_NAME)/ folder"; status=1; \
+	fi; \
+	for f in Module.php config/module.ini config/module.config.php data/install/schema.sql LICENSE; do \
+		grep -qx "$(MODULE_NAME)/$$f" "$(PACKAGE).list" || { echo "Error: missing $$f"; status=1; }; \
+	done; \
+	for po in $$(git ls-files 'language/*.po'); do \
+		grep -qx "$(MODULE_NAME)/$${po%.po}.mo" "$(PACKAGE).list" || { echo "Error: missing $${po%.po}.mo"; status=1; }; \
+	done; \
+	if grep -E '^$(MODULE_NAME)/(test|vendor|\.github|\.agents|\.claude|language/.*\.pot?$$|AGENTS\.md|CLAUDE\.md|Makefile|composer\.lock|docker-compose\.yml|blueprint\.json)' "$(PACKAGE).list"; then \
+		echo "Error: development files in the package"; status=1; \
+	fi; \
+	unzip -p "$(PACKAGE)" "$(MODULE_NAME)/config/module.ini" | grep -Eq '^version[[:space:]]*=[[:space:]]*"$(VERSION)"$$' \
+		|| { echo "Error: module.ini does not carry version $(VERSION)"; status=1; }; \
+	if command -v sha256sum >/dev/null 2>&1; then sha256sum -c "$(PACKAGE).sha256" >/dev/null; \
+	else shasum -a 256 -c "$(PACKAGE).sha256" >/dev/null; fi || { echo "Error: checksum mismatch"; status=1; }; \
+	rm -f "$(PACKAGE).list"; \
+	if [ $$status -ne 0 ]; then exit 1; fi; \
+	echo "$(PACKAGE) looks good ($$(unzip -Z1 "$(PACKAGE)" | wc -l | tr -d ' ') entries)"
 
 # Generate .pot template from translate() and // @translate
 generate-pot:
@@ -184,7 +232,8 @@ help:
 	@echo "  test              - Run unit tests with PHPUnit"
 	@echo ""
 	@echo "Packaging:"
-	@echo "  package           - Generate a .zip package of the module with version tag"
+	@echo "  package           - Build EducationalCurriculum-X.Y.Z.zip from HEAD (VERSION=X.Y.Z)"
+	@echo "  check-package     - Check the ZIP built by 'package' (VERSION=X.Y.Z)"
 	@echo ""
 	@echo "Module:"
 	@echo "  enable-module     - Enable this module inside Omeka S"
