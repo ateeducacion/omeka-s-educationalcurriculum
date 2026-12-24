@@ -126,7 +126,8 @@ class Synchronizer
             $desired,
             $current,
             $this->state->vocabularyTerms($namespace, StructureWriter::VOCABULARY_PREFIX),
-            $this->releaseTerms($release, $namespace)
+            $this->releaseTerms($release, $namespace),
+            $this->structureWriter->loadedVersion($sets['curriculum'])
         );
         return [$release, $plan, $desired, $current];
     }

@@ -12,15 +12,10 @@ class Reader
      * @param string $jsonPath curriculo.json
      * @param string $checksumPath curriculo.json.sha256, in sha256sum format
      * @param string $vocabularyPath cur.ttl
-     * @param string|null $loadedVersion Version already loaded in Omeka, if any
      * @throws ReleaseException
      */
-    public function read(
-        string $jsonPath,
-        string $checksumPath,
-        string $vocabularyPath,
-        ?string $loadedVersion = null
-    ): Release {
+    public function read(string $jsonPath, string $checksumPath, string $vocabularyPath): Release
+    {
         $this->checkChecksum($jsonPath, $checksumPath);
 
         $data = json_decode((string) file_get_contents($jsonPath), true);
@@ -38,7 +33,6 @@ class Reader
         }
         $nodes = $this->requireNodes($data);
         $this->checkVocabulary($vocabularyPath, $uriBase);
-        self::checkNotOlder($version, $loadedVersion);
 
         return new Release($version, $uriBase, $licenseUrl, $nodes, $vocabularyPath);
     }
@@ -95,10 +89,20 @@ class Reader
         if (!is_array($nodes) || array_values($nodes) !== $nodes) {
             throw new ReleaseException('nodos must be a list.'); // @translate
         }
+        $seen = [];
         foreach ($nodes as $index => $node) {
             if (!is_array($node) || !is_string($node['id'] ?? null) || !is_string($node['tipo'] ?? null)) {
                 throw new ReleaseException('Node %d in nodos has no id or tipo.', $index + 1); // @translate
             }
+            if (isset($seen[$node['id']])) {
+                throw new ReleaseException(
+                    'Nodes %d and %d in nodos have the same id %s.', // @translate
+                    $seen[$node['id']],
+                    $index + 1,
+                    $node['id']
+                );
+            }
+            $seen[$node['id']] = $index + 1;
         }
         return $nodes;
     }

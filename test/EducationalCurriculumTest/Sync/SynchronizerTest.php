@@ -132,6 +132,20 @@ class SynchronizerTest extends TestCase
         $this->assertSame($plan->getErrors(), $summary['errors']);
     }
 
+    public function testAnalysisBlocksAReleaseOlderThanTheLoadedVersion(): void
+    {
+        $this->structureWriter = $this->createMock(StructureWriter::class);
+        $this->structureWriter->method('findItemSets')->willReturn(['curriculum' => 80, 'retired' => 81]);
+        $this->structureWriter->expects($this->atLeastOnce())->method('loadedVersion')->with(80)->willReturn('1.2.0');
+
+        $plan = $this->synchronizer()->analyze($this->dir);
+
+        $this->assertSame(Plan::ERROR_OLDER_VERSION, $plan->getErrors()[0]['code']);
+        $this->assertSame(['loaded' => '1.2.0'], $plan->getErrors()[0]['detail']);
+        $this->writer->expects($this->never())->method('apply');
+        $this->assertFalse($this->synchronizer()->apply($this->dir, $plan->getFingerprint()));
+    }
+
     public function testApplyWritesTheApprovedPlanAndRecordsTheVersionLast(): void
     {
         $fingerprint = $this->synchronizer()->analyze($this->dir)->getFingerprint();

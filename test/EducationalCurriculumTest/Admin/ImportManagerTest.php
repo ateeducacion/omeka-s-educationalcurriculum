@@ -17,6 +17,7 @@ use EducationalCurriculumTest\Support\FakeApi;
 use EducationalCurriculumTest\Support\FakeDispatcher;
 use EducationalCurriculumTest\Support\FakeEntityManager;
 use EducationalCurriculumTest\Support\FakeResource;
+use DateTime;
 use Omeka\Entity\Job;
 use Omeka\Entity\User;
 use PHPUnit\Framework\TestCase;
@@ -204,7 +205,7 @@ class ImportManagerTest extends TestCase
     public function testApplyRecordsItsJobWhenItRunsInsideTheDispatch(): void
     {
         $this->import(1, CurriculumImport::STATUS_READY);
-        $this->synchronousJobs(CurriculumImport::STATUS_APPLIED);
+        $this->synchronousJobs(CurriculumImport::STATUS_APPLIED, CurriculumImport::STATUS_APPLYING);
 
         $this->manager()->apply($this->entityManager->find(CurriculumImport::class, 1));
 
@@ -293,7 +294,7 @@ class ImportManagerTest extends TestCase
 
         $this->assertSame([[Apply::class, ['import_id' => 1]]], $this->dispatcher->dispatched);
         $this->assertSame(1, $import->getApplyJob()->getId());
-        $this->assertSame(CurriculumImport::STATUS_READY, $import->getStatus());
+        $this->assertSame(CurriculumImport::STATUS_APPLYING, $import->getStatus());
     }
 
     public function testDoesNotApplyAnImportThatIsNotReady(): void
@@ -304,17 +305,193 @@ class ImportManagerTest extends TestCase
         $this->manager()->apply($this->import(1, CurriculumImport::STATUS_BLOCKED));
     }
 
-    public function testDoesNotApplyTwice(): void
+    /**
+     * Until the Apply job starts, the import is already applying: another import cannot be applied
+     * (both jobs would create the same items) and the pending one cannot be discarded.
+     */
+    public function testAPendingApplyBlocksTheOtherImports(): void
     {
-        $import = $this->import(1, CurriculumImport::STATUS_READY);
-        $job = new Job();
-        $job->setStatus('starting');
-        $import->setApplyJob($job);
+        $first = $this->import(1, CurriculumImport::STATUS_READY);
+        $second = $this->import(2, CurriculumImport::STATUS_READY);
+        $this->manager()->apply($first);
+
+        try {
+            $this->manager()->apply($second);
+            $this->fail('The second apply waits for the first one.');
+        } catch (ImportException $e) {
+            $this->assertSame(ImportManager::BUSY, $e->getMessage());
+        }
+        try {
+            $this->manager()->discard($first);
+            $this->fail('A pending apply cannot be discarded.');
+        } catch (ImportException $e) {
+            $this->assertSame('Applied imports and imports in progress cannot be discarded.', $e->getMessage());
+        }
+        $this->assertSame([[Apply::class, ['import_id' => 1]]], $this->dispatcher->dispatched);
+        $this->assertSame(CurriculumImport::STATUS_READY, $second->getStatus());
+    }
+
+    public function testDoesNotApplyAnImportThatIsAlreadyApplying(): void
+    {
+        $import = $this->import(1, CurriculumImport::STATUS_APPLYING);
+        $import->setApplyJob($this->job('in_progress'));
 
         $this->expectException(ImportException::class);
-        $this->expectExceptionMessage('Another import is being analyzed or applied; wait until it finishes.');
+        $this->expectExceptionMessage('Only an analyzed import without errors can be applied.');
 
         $this->manager()->apply($import);
+    }
+
+    /**
+     * @dataProvider endedJobs
+     */
+    public function testReleasesAnImportWhoseJobEndedWithoutSavingAStatus(
+        string $status,
+        string $jobStatus,
+        string $expected
+    ): void {
+        $import = $this->import(1, $status);
+        $this->attachJob($import, $this->job($jobStatus));
+
+        $this->manager()->overview();
+
+        $this->assertSame($expected, $import->getStatus());
+    }
+
+    public function endedJobs(): array
+    {
+        return [
+            'apply failed' => [CurriculumImport::STATUS_APPLYING, 'error', CurriculumImport::STATUS_INTERRUPTED],
+            'apply stopped' => [CurriculumImport::STATUS_APPLYING, 'stopped', CurriculumImport::STATUS_INTERRUPTED],
+            'analysis completed' => [CurriculumImport::STATUS_ANALYZING, 'completed', CurriculumImport::STATUS_STALE],
+        ];
+    }
+
+    public function testReleasesAnImportWhoseJobProcessIsGone(): void
+    {
+        $import = $this->import(1, CurriculumImport::STATUS_APPLYING);
+        $import->setApplyJob($this->job('in_progress', 2147483646, new DateTime()));
+
+        $this->manager()->overview();
+
+        $this->assertSame(CurriculumImport::STATUS_INTERRUPTED, $import->getStatus());
+    }
+
+    public function testKeepsAnImportWhoseJobIsRunning(): void
+    {
+        $import = $this->import(1, CurriculumImport::STATUS_APPLYING);
+        $import->setApplyJob($this->job('in_progress', getmypid(), new DateTime('-1 hour')));
+        $flushes = $this->entityManager->flushes;
+
+        $this->expectException(ImportException::class);
+        $this->expectExceptionMessage(ImportManager::BUSY);
+        try {
+            $this->manager()->upload(...$this->uploadedFiles());
+        } finally {
+            $this->assertSame(CurriculumImport::STATUS_APPLYING, $import->getStatus());
+            $this->assertSame($flushes, $this->entityManager->flushes);
+        }
+    }
+
+    /**
+     * A synchronous job has no process id, and a background job that never started has no start
+     * date; after STALLED_AFTER they are taken as dead.
+     */
+    public function testReleasesAnImportWhoseJobRunsForTooLong(): void
+    {
+        $running = $this->import(1, CurriculumImport::STATUS_ANALYZING);
+        $running->setAnalyzeJob($this->job('in_progress', null, new DateTime('-5 hours')));
+        $stalled = $this->import(2, CurriculumImport::STATUS_APPLYING);
+        $stalled->setApplyJob($this->job('in_progress', null, new DateTime('-7 hours')));
+        $neverStarted = $this->import(3, CurriculumImport::STATUS_APPLYING);
+        $neverStarted->setApplyJob($this->job('starting'));
+        $this->setModified($neverStarted, new DateTime('-7 hours'));
+
+        $this->manager()->overview();
+
+        $this->assertSame(CurriculumImport::STATUS_ANALYZING, $running->getStatus());
+        $this->assertSame(CurriculumImport::STATUS_INTERRUPTED, $stalled->getStatus());
+        $this->assertSame(CurriculumImport::STATUS_INTERRUPTED, $neverStarted->getStatus());
+    }
+
+    public function testWaitsForTheJobOfAnImportBeingDispatched(): void
+    {
+        $recent = $this->import(1, CurriculumImport::STATUS_ANALYZING);
+        $lost = $this->import(2, CurriculumImport::STATUS_ANALYZING);
+        $this->setModified($lost, new DateTime('-7 hours'));
+
+        $this->manager()->overview();
+
+        $this->assertSame(CurriculumImport::STATUS_ANALYZING, $recent->getStatus());
+        $this->assertSame(CurriculumImport::STATUS_STALE, $lost->getStatus());
+    }
+
+    public function testARecoveredImportCanBeAnalyzedAgainOrDiscarded(): void
+    {
+        $applying = $this->import(1, CurriculumImport::STATUS_APPLYING);
+        $applying->setApplyJob($this->job('error'));
+        $analyzing = $this->import(2, CurriculumImport::STATUS_ANALYZING);
+        $analyzing->setAnalyzeJob($this->job('error'));
+
+        $this->manager()->discard($analyzing);
+        $this->manager()->analyze($applying);
+
+        $this->assertNull($this->entityManager->find(CurriculumImport::class, 2));
+        $this->assertSame(CurriculumImport::STATUS_ANALYZING, $applying->getStatus());
+        $this->assertSame([[Analyze::class, ['import_id' => 1]]], $this->dispatcher->dispatched);
+    }
+
+    /**
+     * @dataProvider failedDispatches
+     */
+    public function testReleasesTheImportWhenTheJobCannotBeSent(string $status, string $action, string $expected): void
+    {
+        $import = $this->import(1, $status);
+        $this->dispatcher = new FakeDispatcher(function () {
+            throw new \RuntimeException('The job could not be sent.');
+        });
+
+        try {
+            $this->manager()->$action($import);
+            $this->fail('The dispatch error is reported.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('The job could not be sent.', $e->getMessage());
+        }
+        $this->assertSame($expected, $this->entityManager->find(CurriculumImport::class, 1)->getStatus());
+    }
+
+    public function failedDispatches(): array
+    {
+        return [
+            'apply' => [CurriculumImport::STATUS_READY, 'apply', CurriculumImport::STATUS_INTERRUPTED],
+            'analysis' => [CurriculumImport::STATUS_BLOCKED, 'analyze', CurriculumImport::STATUS_STALE],
+        ];
+    }
+
+    /**
+     * A synchronous Apply job that fails saves "interrupted" itself before the error reaches
+     * dispatch(); that status is kept.
+     */
+    public function testKeepsTheStatusAFailedSynchronousJobSaved(): void
+    {
+        $this->import(1, CurriculumImport::STATUS_READY);
+        $this->dispatcher = new FakeDispatcher(function ($class, $args) {
+            $this->entityManager->find(CurriculumImport::class, $args['import_id'])
+                ->setStatus(CurriculumImport::STATUS_INTERRUPTED);
+            $this->entityManager->flush();
+            throw new \Error('Out of memory.');
+        });
+
+        try {
+            $this->manager()->apply($this->entityManager->find(CurriculumImport::class, 1));
+            $this->fail('The job error is reported.');
+        } catch (\Error $e) {
+            $this->assertSame('Out of memory.', $e->getMessage());
+        }
+        $this->assertSame(
+            CurriculumImport::STATUS_INTERRUPTED,
+            $this->entityManager->find(CurriculumImport::class, 1)->getStatus()
+        );
     }
 
     public function testDiscardsAnImportWithItsFiles(): void
@@ -436,6 +613,33 @@ class ImportManagerTest extends TestCase
             ['property' => 'dcterms:identifier', 'type' => 'eq', 'text' => self::BASE . 'id/curriculo/retirados'],
         ]], [new FakeResource(81)]);
         $this->api->willRead('item_sets', 80, new FakeResource(80, '', ['dcterms:hasVersion' => $version]));
+    }
+
+    private function job(string $status, ?int $pid = null, ?DateTime $started = null): Job
+    {
+        $job = new Job(99);
+        $job->setStatus($status);
+        $job->setPid($pid);
+        $job->setStarted($started);
+        return $job;
+    }
+
+    private function attachJob(CurriculumImport $import, Job $job): void
+    {
+        if ($import->getStatus() === CurriculumImport::STATUS_APPLYING) {
+            $import->setApplyJob($job);
+        } else {
+            $import->setAnalyzeJob($job);
+        }
+    }
+
+    private function setModified(CurriculumImport $import, DateTime $modified): void
+    {
+        $property = new \ReflectionProperty(CurriculumImport::class, 'modified');
+        if (PHP_VERSION_ID < 80100) {
+            $property->setAccessible(true);
+        }
+        $property->setValue($import, $modified);
     }
 
     private function import(int $id, string $status): CurriculumImport

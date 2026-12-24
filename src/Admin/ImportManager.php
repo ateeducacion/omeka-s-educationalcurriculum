@@ -16,6 +16,7 @@ use EducationalCurriculum\Sync\Synchronizer;
 use Omeka\Entity\Job;
 use Omeka\Entity\User;
 use SplFileObject;
+use Throwable;
 
 /**
  * What the curriculum pages do: show the loaded curriculum and the imports, accept an upload,
@@ -37,6 +38,18 @@ class ImportManager
         CurriculumImport::STATUS_APPLYING,
     ];
     const RELEASE_FILES = ['curriculo.json', 'curriculo.json.sha256', 'cur.ttl'];
+
+    /**
+     * Statuses of an Omeka job that may still be running.
+     */
+    const JOB_RUNNING = ['starting', 'in_progress', 'stopping'];
+
+    /**
+     * Seconds after which a job that is still analyzing or applying is taken as dead. Applying the
+     * 15,438 nodes of release 1.1.2 takes about 2 minutes.
+     */
+    const STALLED_AFTER = 6 * 3600;
+
     const BUSY = 'Another import is being analyzed or applied; wait until it finishes.'; // @translate
 
     private $entityManager;
@@ -78,6 +91,7 @@ class ImportManager
      */
     public function overview(): array
     {
+        $this->recoverStalled();
         $sets = $this->structureWriter->findItemSets($this->uriBase());
         $imports = $this->repository()->findBy([], ['id' => 'DESC']);
         $appliedAt = null;
@@ -101,7 +115,7 @@ class ImportManager
                 ->getTotalResults();
         }
         return [
-            'version' => $this->loadedVersion($sets['curriculum']),
+            'version' => $this->structureWriter->loadedVersion($sets['curriculum']),
             'appliedAt' => $appliedAt,
             'active' => $active,
             'retired' => $retired,
@@ -150,7 +164,7 @@ class ImportManager
             );
         }
         $sets = $this->structureWriter->findItemSets($this->uriBase());
-        Reader::checkNotOlder($release->getVersion(), $this->loadedVersion($sets['curriculum']));
+        Reader::checkNotOlder($release->getVersion(), $this->structureWriter->loadedVersion($sets['curriculum']));
 
         $import = new CurriculumImport();
         $import->setVersion($release->getVersion());
@@ -172,28 +186,31 @@ class ImportManager
      */
     public function analyze(CurriculumImport $import): void
     {
+        $this->recoverStalled();
         if (!in_array($import->getStatus(), self::ANALYZABLE, true)) {
             throw new ImportException('This import cannot be analyzed now.'); // @translate
         }
         $this->checkNothingRunning();
         $import->setStatus(CurriculumImport::STATUS_ANALYZING);
+        $import->setAnalyzeJob(null);
         $this->entityManager->flush();
         $this->dispatch(Analyze::class, $import);
     }
 
     /**
-     * Start applying the approved report; the job marks the import as applying.
+     * Start applying the approved report. The import is marked as applying before the job is sent,
+     * so no other import can be applied, analyzed or uploaded until the job ends.
      */
     public function apply(CurriculumImport $import): void
     {
+        $this->recoverStalled();
         if ($import->getStatus() !== CurriculumImport::STATUS_READY) {
             throw new ImportException('Only an analyzed import without errors can be applied.'); // @translate
         }
-        $job = $import->getApplyJob();
-        if ($job !== null && in_array($job->getStatus(), ['starting', 'in_progress'], true)) {
-            throw new ImportException(self::BUSY);
-        }
         $this->checkNothingRunning();
+        $import->setStatus(CurriculumImport::STATUS_APPLYING);
+        $import->setApplyJob(null);
+        $this->entityManager->flush();
         $this->dispatch(Apply::class, $import);
     }
 
@@ -202,6 +219,7 @@ class ImportManager
      */
     public function discard(CurriculumImport $import): void
     {
+        $this->recoverStalled();
         if (in_array($import->getStatus(), self::KEPT, true)) {
             throw new ImportException('Applied imports and imports in progress cannot be discarded.'); // @translate
         }
@@ -265,7 +283,12 @@ class ImportManager
     private function dispatch(string $jobClass, CurriculumImport $import): CurriculumImport
     {
         $id = $import->getId();
-        $job = $this->dispatcher->dispatch($jobClass, ['import_id' => $id]);
+        try {
+            $job = $this->dispatcher->dispatch($jobClass, ['import_id' => $id]);
+        } catch (Throwable $e) {
+            $this->releaseAfterFailedDispatch($id);
+            throw $e;
+        }
         $import = $this->find($id);
         $reference = $this->entityManager->getReference(Job::class, $job->getId());
         if ($jobClass === Apply::class) {
@@ -277,11 +300,86 @@ class ImportManager
         return $import;
     }
 
+    /**
+     * The job could not be sent, or it failed inside a synchronous dispatch before saving a status:
+     * leave the import where it can be analyzed again instead of blocking every other action.
+     */
+    private function releaseAfterFailedDispatch(int $id): void
+    {
+        try {
+            $import = $this->find($id);
+            if ($import !== null && in_array($import->getStatus(), self::RUNNING, true)) {
+                $import->setStatus(self::recoveredStatus($import));
+                $this->entityManager->flush();
+            }
+        } catch (Throwable $e) {
+            // The original error is the one to report; recoverStalled() releases the import later.
+        }
+    }
+
     private function checkNothingRunning(): void
     {
+        $this->recoverStalled();
         if ($this->repository()->findBy(['status' => self::RUNNING])) {
             throw new ImportException(self::BUSY);
         }
+    }
+
+    /**
+     * Release imports left analyzing or applying by a job that no longer runs: it ended without
+     * saving a status (a fatal error, a closed entity manager, a stopped job), its process is gone,
+     * or it has run longer than STALLED_AFTER. They become stale or interrupted, so they can be
+     * analyzed again or discarded.
+     */
+    private function recoverStalled(): void
+    {
+        $changed = false;
+        foreach ($this->repository()->findBy(['status' => self::RUNNING]) as $import) {
+            if (!$this->mayStillRun($import)) {
+                $import->setStatus(self::recoveredStatus($import));
+                $changed = true;
+            }
+        }
+        if ($changed) {
+            $this->entityManager->flush();
+        }
+    }
+
+    private function mayStillRun(CurriculumImport $import): bool
+    {
+        $job = $import->getStatus() === CurriculumImport::STATUS_APPLYING
+            ? $import->getApplyJob()
+            : $import->getAnalyzeJob();
+        if ($job !== null) {
+            if (!in_array($job->getStatus(), self::JOB_RUNNING, true)) {
+                return false;
+            }
+            if ($job->getPid() !== null && !self::processExists((int) $job->getPid())) {
+                return false;
+            }
+        }
+        // Without a job the dispatch is about to record it; a job that never started has no date.
+        $since = ($job === null ? null : $job->getStarted()) ?? $import->getModified() ?? $import->getCreated();
+        return $since === null || time() - $since->getTimestamp() < self::STALLED_AFTER;
+    }
+
+    private static function recoveredStatus(CurriculumImport $import): string
+    {
+        return $import->getStatus() === CurriculumImport::STATUS_APPLYING
+            ? CurriculumImport::STATUS_INTERRUPTED
+            : CurriculumImport::STATUS_STALE;
+    }
+
+    /**
+     * Whether a process runs on this host. Omeka starts background jobs on the web server host.
+     */
+    private static function processExists(int $pid): bool
+    {
+        if (function_exists('posix_kill')) {
+            // EPERM (1): the process exists but belongs to another user.
+            return posix_kill($pid, 0) || posix_get_last_error() === 1;
+        }
+        return is_dir('/proc') ? is_dir('/proc/' . $pid) : true;
     }
 
     /**
@@ -305,15 +403,6 @@ class ImportManager
             $outside = (new SiteAssigner($this->api))->countItemsOutside($this->siteId, $itemSetIds);
         }
         return ['id' => $this->siteId, 'title' => $found[0]->title(), 'outside' => $outside];
-    }
-
-    private function loadedVersion(?int $itemSetId): ?string
-    {
-        if ($itemSetId === null) {
-            return null;
-        }
-        $version = $this->api->read('item_sets', $itemSetId)->getContent()->value('dcterms:hasVersion');
-        return $version === null ? null : (string) $version;
     }
 
     private function directory(CurriculumImport $import): string

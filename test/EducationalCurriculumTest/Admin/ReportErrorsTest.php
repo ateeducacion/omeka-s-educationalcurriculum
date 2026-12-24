@@ -49,6 +49,11 @@ class ReportErrorsTest extends TestCase
                 'An item of the curriculum item set has no literal dcterms:identifier.',
                 [],
             ],
+            'older version' => [
+                $this->error(Plan::ERROR_OLDER_VERSION, null, null, ['loaded' => '1.2.0']),
+                'The release is older than the loaded version %s.',
+                ['1.2.0'],
+            ],
             'unknown link' => [
                 $this->error(Plan::ERROR_UNKNOWN_LINK, 'curso:S01', null, [
                     'property' => 'cur:etapa',

@@ -166,6 +166,11 @@ class ReaderTest extends TestCase
                 [['id' => 'etapa:ESO', 'tipo' => 'Etapa'], ['id' => 'curso:S01']],
                 'Node 2 in nodos has no id or tipo.',
             ],
+            'repeated id' => [
+                [['id' => 'etapa:ESO', 'tipo' => 'Etapa'], ['id' => 'curso:S01', 'tipo' => 'Curso'],
+                    ['id' => 'etapa:ESO', 'tipo' => 'Etapa']],
+                'Nodes 1 and 3 in nodos have the same id etapa:ESO.',
+            ],
         ];
     }
 
@@ -190,29 +195,29 @@ class ReaderTest extends TestCase
     public function testRejectsAVersionOlderThanTheLoadedOne(): void
     {
         $this->expectReleaseError('Version 1.1.2 is older than the loaded version 1.2.0.');
-        $this->read('1.2.0');
+        Reader::checkNotOlder('1.1.2', '1.2.0');
     }
 
     /**
      * @dataProvider notOlderVersions
      */
-    public function testAcceptsTheSameOrANewerVersion(string $loadedVersion): void
+    public function testAcceptsTheSameOrANewerVersion(?string $loadedVersion): void
     {
-        $this->assertSame('1.1.2', $this->read($loadedVersion)->getVersion());
+        Reader::checkNotOlder('1.1.2', $loadedVersion);
+        $this->addToAssertionCount(1);
     }
 
     public function notOlderVersions(): array
     {
-        return ['same' => ['1.1.2'], 'older patch' => ['1.1.1'], 'older minor' => ['1.0.10']];
+        return ['same' => ['1.1.2'], 'older patch' => ['1.1.1'], 'older minor' => ['1.0.10'], 'none' => [null]];
     }
 
-    private function read(?string $loadedVersion = null): Release
+    private function read(): Release
     {
         return $this->reader->read(
             $this->dir . '/curriculo.json',
             $this->dir . '/curriculo.json.sha256',
-            $this->dir . '/cur.ttl',
-            $loadedVersion
+            $this->dir . '/cur.ttl'
         );
     }
 

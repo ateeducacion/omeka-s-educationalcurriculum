@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 11:06+0000\n"
+"POT-Creation-Date: 2026-12-24 16:47+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -295,32 +295,32 @@ msgstr ""
 msgid "discarded"
 msgstr ""
 
-#: src/Admin/ImportManager.php:40
+#: src/Admin/ImportManager.php:53
 msgid "Another import is being analyzed or applied; wait until it finishes."
 msgstr ""
 
-#: src/Admin/ImportManager.php:121
+#: src/Admin/ImportManager.php:135
 msgid "Choose the curriculum site in the module configuration first."
 msgstr ""
 
-#: src/Admin/ImportManager.php:125
+#: src/Admin/ImportManager.php:139
 msgid "No curriculum has been loaded yet."
 msgstr ""
 
-#: src/Admin/ImportManager.php:147
+#: src/Admin/ImportManager.php:161
 #, php-format
 msgid "The release publishes its URIs under %s, not under %s."
 msgstr ""
 
-#: src/Admin/ImportManager.php:176
+#: src/Admin/ImportManager.php:191
 msgid "This import cannot be analyzed now."
 msgstr ""
 
-#: src/Admin/ImportManager.php:190
+#: src/Admin/ImportManager.php:208
 msgid "Only an analyzed import without errors can be applied."
 msgstr ""
 
-#: src/Admin/ImportManager.php:206
+#: src/Admin/ImportManager.php:224
 msgid "Applied imports and imports in progress cannot be discarded."
 msgstr ""
 
@@ -365,50 +365,60 @@ msgstr ""
 
 #: src/Admin/ReportErrors.php:64
 #, php-format
+msgid "The release is older than the loaded version %s."
+msgstr ""
+
+#: src/Admin/ReportErrors.php:69
+#, php-format
 msgid "Unknown error %s."
 msgstr ""
 
-#: src/Release/Reader.php:28
+#: src/Release/Reader.php:23
 msgid "curriculo.json is not valid JSON."
 msgstr ""
 
-#: src/Release/Reader.php:35
+#: src/Release/Reader.php:30
 #, php-format
 msgid "corpus.version \"%s\" is not a version number like 1.1.2."
 msgstr ""
 
-#: src/Release/Reader.php:53
+#: src/Release/Reader.php:47
 #, php-format
 msgid "Version %s is older than the loaded version %s."
 msgstr ""
 
-#: src/Release/Reader.php:64
+#: src/Release/Reader.php:58
 msgid "The checksum file must contain \"<sha256>  curriculo.json\"."
 msgstr ""
 
-#: src/Release/Reader.php:67
+#: src/Release/Reader.php:61
 msgid "The sha256 checksum does not match curriculo.json."
 msgstr ""
 
-#: src/Release/Reader.php:79 src/Release/Reader.php:90
+#: src/Release/Reader.php:73 src/Release/Reader.php:84
 #, php-format
 msgid "curriculo.json has no %s."
 msgstr ""
 
-#: src/Release/Reader.php:96
+#: src/Release/Reader.php:90
 msgid "nodos must be a list."
 msgstr ""
 
-#: src/Release/Reader.php:100
+#: src/Release/Reader.php:95
 #, php-format
 msgid "Node %d in nodos has no id or tipo."
 msgstr ""
 
-#: src/Release/Reader.php:110
-msgid "cur.ttl cannot be read."
+#: src/Release/Reader.php:99
+#, php-format
+msgid "Nodes %d and %d in nodos have the same id %s."
 msgstr ""
 
 #: src/Release/Reader.php:114
+msgid "cur.ttl cannot be read."
+msgstr ""
+
+#: src/Release/Reader.php:118
 #, php-format
 msgid "cur.ttl does not declare the namespace %s."
 msgstr ""

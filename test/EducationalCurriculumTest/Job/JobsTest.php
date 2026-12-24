@@ -105,9 +105,14 @@ class JobsTest extends TestCase
         $this->assertSame(['stale'], $this->entityManager->flushes);
     }
 
-    public function testApplyWritesTheApprovedReport(): void
+    /**
+     * ImportManager marks the import as applying before sending the job; READY is still accepted.
+     *
+     * @dataProvider applicableStatuses
+     */
+    public function testApplyWritesTheApprovedReport(string $status): void
     {
-        $this->import->setStatus(CurriculumImport::STATUS_READY);
+        $this->import->setStatus($status);
         $this->import->setReportHash(str_repeat('a', 64));
         $this->synchronizer->expects($this->once())->method('apply')
             ->with('/files/educationalcurriculum/7', str_repeat('a', 64))->willReturn(true);
@@ -116,6 +121,11 @@ class JobsTest extends TestCase
 
         $this->assertSame(['applying', 'applied'], $this->entityManager->flushes);
         $this->assertSame(['Release 1.1.2 applied.'], $this->logger->messages);
+    }
+
+    public function applicableStatuses(): array
+    {
+        return [[CurriculumImport::STATUS_APPLYING], [CurriculumImport::STATUS_READY]];
     }
 
     public function testApplyStopsWhenTheReportIsOutdated(): void

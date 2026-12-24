@@ -128,6 +128,18 @@ class StructureWriter
     }
 
     /**
+     * The version recorded on the curriculum item set, or null before the first release.
+     */
+    public function loadedVersion(?int $curriculumItemSetId): ?string
+    {
+        if ($curriculumItemSetId === null) {
+            return null;
+        }
+        $version = $this->api->read('item_sets', $curriculumItemSetId)->getContent()->value('dcterms:hasVersion');
+        return $version === null ? null : (string) $version;
+    }
+
+    /**
      * Record the loaded version on the curriculum item set: the last step of applying a release.
      */
     public function setVersion(Structure $structure, string $version): void

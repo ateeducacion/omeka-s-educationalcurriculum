@@ -16,7 +16,9 @@ class Apply extends AbstractImportJob
     public function perform()
     {
         $import = $this->import();
-        if ($import->getStatus() !== CurriculumImport::STATUS_READY) {
+        // ImportManager::apply() marks the import as applying before sending the job.
+        $applicable = [CurriculumImport::STATUS_READY, CurriculumImport::STATUS_APPLYING];
+        if (!in_array($import->getStatus(), $applicable, true)) {
             throw new RuntimeException(sprintf(
                 'Import %d is %s, not ready to apply.',
                 $this->importId(),

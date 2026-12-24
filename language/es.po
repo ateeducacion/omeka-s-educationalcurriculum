@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: EducationalCurriculum\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 11:06+0000\n"
+"POT-Creation-Date: 2026-12-24 16:47+0000\n"
 "PO-Revision-Date: 2026-11-10 00:00+0000\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -265,7 +265,9 @@ msgstr "Subir y analizar"
 
 #: src/Form/ConfigForm.php:29
 msgid "Add the curriculum to this site so IsolatedSites users find it."
-msgstr "Añade el currículo a este sitio para que lo encuentren los usuarios limitados por IsolatedSites."
+msgstr ""
+"Añade el currículo a este sitio para que lo encuentren los usuarios "
+"limitados por IsolatedSites."
 
 #: src/Entity/CurriculumImport.php:20
 msgid "analyzing"
@@ -299,32 +301,32 @@ msgstr "aplicada"
 msgid "discarded"
 msgstr "descartada"
 
-#: src/Admin/ImportManager.php:40
+#: src/Admin/ImportManager.php:53
 msgid "Another import is being analyzed or applied; wait until it finishes."
 msgstr "Hay otra carga analizándose o aplicándose; espera a que termine."
 
-#: src/Admin/ImportManager.php:121
+#: src/Admin/ImportManager.php:135
 msgid "Choose the curriculum site in the module configuration first."
 msgstr "Elige primero el sitio del currículo en la configuración del módulo."
 
-#: src/Admin/ImportManager.php:125
+#: src/Admin/ImportManager.php:139
 msgid "No curriculum has been loaded yet."
 msgstr "Todavía no se ha cargado ningún currículo."
 
-#: src/Admin/ImportManager.php:147
+#: src/Admin/ImportManager.php:161
 #, php-format
 msgid "The release publishes its URIs under %s, not under %s."
 msgstr "La versión publica sus URI bajo %s, no bajo %s."
 
-#: src/Admin/ImportManager.php:176
+#: src/Admin/ImportManager.php:191
 msgid "This import cannot be analyzed now."
 msgstr "Esta carga no se puede analizar ahora."
 
-#: src/Admin/ImportManager.php:190
+#: src/Admin/ImportManager.php:208
 msgid "Only an analyzed import without errors can be applied."
 msgstr "Solo se puede aplicar una carga analizada y sin errores."
 
-#: src/Admin/ImportManager.php:206
+#: src/Admin/ImportManager.php:224
 msgid "Applied imports and imports in progress cannot be discarded."
 msgstr "Las cargas aplicadas y las que están en curso no se pueden descartar."
 
@@ -370,51 +372,61 @@ msgstr "La versión usa %s, que su cur.ttl no define."
 
 #: src/Admin/ReportErrors.php:64
 #, php-format
+msgid "The release is older than the loaded version %s."
+msgstr "La versión es anterior a la versión cargada %s."
+
+#: src/Admin/ReportErrors.php:69
+#, php-format
 msgid "Unknown error %s."
 msgstr "Error desconocido %s."
 
-#: src/Release/Reader.php:28
+#: src/Release/Reader.php:23
 msgid "curriculo.json is not valid JSON."
 msgstr "curriculo.json no es un JSON válido."
 
-#: src/Release/Reader.php:35
+#: src/Release/Reader.php:30
 #, php-format
 msgid "corpus.version \"%s\" is not a version number like 1.1.2."
 msgstr "corpus.version «%s» no es un número de versión como 1.1.2."
 
-#: src/Release/Reader.php:53
+#: src/Release/Reader.php:47
 #, php-format
 msgid "Version %s is older than the loaded version %s."
 msgstr "La versión %s es anterior a la versión cargada %s."
 
-#: src/Release/Reader.php:64
+#: src/Release/Reader.php:58
 msgid "The checksum file must contain \"<sha256>  curriculo.json\"."
 msgstr ""
 "El fichero de suma de comprobación debe contener «<sha256>  curriculo.json»."
 
-#: src/Release/Reader.php:67
+#: src/Release/Reader.php:61
 msgid "The sha256 checksum does not match curriculo.json."
 msgstr "La suma sha256 no coincide con curriculo.json."
 
-#: src/Release/Reader.php:79 src/Release/Reader.php:90
+#: src/Release/Reader.php:73 src/Release/Reader.php:84
 #, php-format
 msgid "curriculo.json has no %s."
 msgstr "curriculo.json no tiene %s."
 
-#: src/Release/Reader.php:96
+#: src/Release/Reader.php:90
 msgid "nodos must be a list."
 msgstr "nodos debe ser una lista."
 
-#: src/Release/Reader.php:100
+#: src/Release/Reader.php:95
 #, php-format
 msgid "Node %d in nodos has no id or tipo."
 msgstr "El nodo %d de nodos no tiene id o tipo."
 
-#: src/Release/Reader.php:110
+#: src/Release/Reader.php:99
+#, php-format
+msgid "Nodes %d and %d in nodos have the same id %s."
+msgstr "Los nodos %d y %d de nodos tienen el mismo id %s."
+
+#: src/Release/Reader.php:114
 msgid "cur.ttl cannot be read."
 msgstr "No se puede leer cur.ttl."
 
-#: src/Release/Reader.php:114
+#: src/Release/Reader.php:118
 #, php-format
 msgid "cur.ttl does not declare the namespace %s."
 msgstr "cur.ttl no declara el espacio de nombres %s."
@@ -424,8 +436,11 @@ msgid "Add the curriculum to the site"
 msgstr "Añadir el currículo al sitio"
 
 #: src/Controller/Admin/IndexController.php:64
-msgid "The curriculum is being added to the site; its job log reports the result."
-msgstr "Se está añadiendo el currículo al sitio; el registro del trabajo indica el resultado."
+msgid ""
+"The curriculum is being added to the site; its job log reports the result."
+msgstr ""
+"Se está añadiendo el currículo al sitio; el registro del trabajo indica el "
+"resultado."
 
 #: src/Controller/Admin/IndexController.php:91
 msgid "Upload the three files of the release."
